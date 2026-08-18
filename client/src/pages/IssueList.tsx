@@ -1,0 +1,324 @@
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { Table, Select, Tag, Space, Input, Button, Row, Col, Card, message } from 'antd';
+import { SearchOutlined, ReloadOutlined, DownloadOutlined } from '@ant-design/icons';
+import { Column } from '@ant-design/plots';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { issueApi, inMemoryToken, storage } from '@/api/request';
+import { authApi } from '@/api/auth';
+import StatusTag from '@/components/StatusTag';
+import LastProgress from '@/components/LastProgress';
+import { useAuth } from '@/context/AuthContext';
+import type { Issue, IssueCategory, IssueStatus, IssueQueryParams } from '@/types/issue';
+import type { User } from '@/types/user';
+
+const categoryOptions: IssueCategory[] = ['research', 'equipment', 'safety', 'quality', 'personnel', 'other'];
+const statusOptions: IssueStatus[] = ['pending', 'reviewing', 'confirmed'];
+
+const IssueList: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [allIssues, setAllIssues] = useState<Issue[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10, total: 0 });
+  const [filters, setFilters] = useState<IssueQueryParams>({});
+  const [searchText, setSearchText] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const { user } = useAuth();
+  const isLeader = user?.role === 'leader';
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  useEffect(() => {
+    authApi.getUsers().then(setUsers).catch(() => {});
+  }, []);
+
+  const fetchIssues = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params: IssueQueryParams = {
+        ...filters,
+        search: searchText || undefined,
+        page: pagination.current,
+        pageSize: pagination.pageSize,
+      };
+      if (params.status === 'unassigned') {
+        params.status = 'pending';
+        (params as any).assigneeIsNull = 'true';
+      }
+      const res = await issueApi.getList(params);
+      setIssues(res.data);
+      setPagination((prev) => ({ ...prev, total: res.pagination.total }));
+    } catch {
+      message.error('Failed to load issues');
+    } finally {
+      setLoading(false);
+    }
+  }, [filters, searchText, pagination.current, pagination.pageSize]);
+
+  const fetchAllIssues = useCallback(async () => {
+    try {
+      const res = await issueApi.getList({ pageSize: 1000 });
+      setAllIssues(res.data);
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchIssues();
+  }, [fetchIssues]);
+
+  useEffect(() => {
+    fetchAllIssues();
+  }, [fetchAllIssues]);
+
+  const handleFilterChange = (key: string, value: string | undefined) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
+  const handleReset = () => {
+    setFilters({});
+    setSearchText('');
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      const token = inMemoryToken || storage.get('token');
+      const params = new URLSearchParams();
+      if (filters.status === 'unassigned') {
+        params.append('status', 'pending');
+        params.append('assigneeIsNull', 'true');
+      } else if (filters.status) {
+        params.append('status', filters.status);
+      }
+      if (filters.category) params.append('category', filters.category);
+      if (searchText) params.append('search', searchText);
+      params.append('token', token || '');
+      params.append('lang', i18n.language);
+
+      const a = document.createElement('a');
+      a.href = `/pf/api/issues/export/csv?${params.toString()}`;
+      a.target = '_blank';
+      a.click();
+      message.success(t('filter.exportSuccess'));
+    } catch {
+      message.error(t('filter.exportError'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const statusChartData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    statusOptions.forEach((s) => { counts[s] = 0; });
+    allIssues.forEach((issue) => {
+      if (counts[issue.status] !== undefined) counts[issue.status]++;
+    });
+    return statusOptions.map((s) => ({ label: t(`status.${s}`), value: counts[s], type: t('filter.status') }));
+  }, [allIssues, t]);
+
+  const categoryChartData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    categoryOptions.forEach((c) => { counts[c] = 0; });
+    allIssues.forEach((issue) => {
+      if (counts[issue.category] !== undefined) counts[issue.category]++;
+    });
+    return categoryOptions.map((c) => ({ label: t(`category.${c}`), value: counts[c], type: t('filter.category') }));
+  }, [allIssues, t]);
+
+  const nameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    users.forEach((u) => { map[u.username] = u.displayName || u.username; });
+    return map;
+  }, [users]);
+
+  const getShortName = (v: string) => {
+    const name = nameMap[v] || v;
+    const parts = name.split(/[\\/]/);
+    return parts.length >= 2 ? parts[1] : name;
+  };
+
+  const desktopColumns = [
+    { title: t('table.id'), key: 'index', width: 50, render: (_: unknown, __: unknown, index: number) => (pagination.current - 1) * pagination.pageSize + index + 1 },
+    { title: t('table.title'), dataIndex: 'title', key: 'title', width: 120, ellipsis: true, render: (text: string) => <span style={{ fontWeight: 600 }}>{text}</span> },
+    {
+      title: t('table.category'),
+      dataIndex: 'category',
+      key: 'category',
+      width: 80,
+      render: (cat: IssueCategory) => <Tag>{t(`category.${cat}`)}</Tag>,
+    },
+    ...(isLeader ? [{ title: t('table.applicant'), dataIndex: 'applicant', key: 'applicant', width: 70, render: (v: string) => nameMap[v] || v }] : []),
+    { title: t('table.foundAt'), dataIndex: 'foundAt', key: 'foundAt', width: 100, ellipsis: true },
+    { title: t('table.location'), dataIndex: 'location', key: 'location', width: 80, ellipsis: true },
+    {
+      title: t('table.status'),
+      dataIndex: 'status',
+      key: 'status',
+      width: 70,
+      render: (status: IssueStatus, record: Issue) => <StatusTag status={status} assignee={record.assignee} />,
+    },
+    {
+      title: t('table.lastProgress'),
+      dataIndex: 'lastProgressAt',
+      key: 'lastProgressAt',
+      width: 100,
+      render: (v: string | null) => <LastProgress value={v} />,
+    },
+    { title: t('table.assignee'), dataIndex: 'assignee', key: 'assignee', width: 70, render: (v: string | null) => v ? (nameMap[v] || v) : '-' },
+  ];
+
+  const mobileColumns = [
+    { title: t('table.id'), key: 'index', width: 36, render: (_: unknown, __: unknown, index: number) => (pagination.current - 1) * pagination.pageSize + index + 1 },
+    { title: t('table.title'), dataIndex: 'title', key: 'title', width: 90, ellipsis: true, render: (text: string) => <span style={{ fontWeight: 600, fontSize: 12 }}>{text}</span> },
+    {
+      title: t('table.category'),
+      dataIndex: 'category',
+      key: 'category',
+      width: 55,
+      render: (cat: IssueCategory) => <Tag style={{ fontSize: 11, lineHeight: '18px', padding: '0 4px' }}>{t(`category.${cat}`)}</Tag>,
+    },
+    ...(isLeader ? [{ title: t('table.applicant'), dataIndex: 'applicant', key: 'applicant', width: 55, render: (v: string) => getShortName(v) }] : []),
+    {
+      title: t('table.status'),
+      dataIndex: 'status',
+      key: 'status',
+      width: 60,
+      render: (status: IssueStatus, record: Issue) => <StatusTag status={status} assignee={record.assignee} />,
+    },
+    { title: t('table.assignee'), dataIndex: 'assignee', key: 'assignee', width: 55, render: (v: string | null) => v ? getShortName(v) : '-' },
+  ];
+
+  const maxStatusValue = Math.max(...statusChartData.map((d) => d.value), 1);
+  const maxCategoryValue = Math.max(...categoryChartData.map((d) => d.value), 1);
+
+  const statusColors = ['#fa8c16', '#1677ff', '#52c41a'];
+  const categoryColors = ['#1677ff', '#f5222d', '#722ed1', '#52c41a', '#fa8c16', '#13c2c2'];
+
+  const integerTickMethod = (min: number, max: number, _tickCount: number) => {
+    const ticks: number[] = [];
+    const start = Math.max(Math.ceil(min), 0);
+    const end = Math.floor(max);
+    if (start === 0) ticks.push(0);
+    for (let i = Math.max(start, 1); i <= end; i++) ticks.push(i);
+    return ticks;
+  };
+
+  const makeChartConfig = (maxValue: number, colors: string[]) => ({
+    xField: 'label',
+    yField: 'value',
+    colorField: 'label',
+    height: 220,
+    label: { text: (d: { value: number }) => d.value === 0 ? '' : String(d.value), position: 'top' as const, style: { fontSize: 13, fontWeight: 600, fill: '#333' } },
+    style: { maxWidth: 48, radiusTopLeft: 4, radiusTopRight: 4 },
+    scale: { color: { range: colors }, y: { nice: false } },
+    axis: {
+      x: {
+        labelAutoRotate: true,
+        style: { labelFontSize: 12, tickLength: 0 },
+      },
+      y: {
+        tickMethod: integerTickMethod,
+        style: { labelFontSize: 12 },
+        grid: true,
+      },
+    },
+    interaction: { tooltip: { marker: false } },
+    animate: { enter: { type: 'fadeIn' } },
+  });
+
+  return (
+    <div>
+      <h2>{t('nav.list')}</h2>
+
+      <Space style={{ marginBottom: 16 }} wrap size="small">
+        <Input
+          prefix={<SearchOutlined />}
+          placeholder={t('filter.searchPlaceholder')}
+          style={{ width: 200 }}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          onPressEnter={() => fetchIssues()}
+          allowClear
+        />
+        <Select
+          allowClear
+          placeholder={t('filter.status')}
+          style={{ width: 140 }}
+          value={filters.status}
+          onChange={(v) => handleFilterChange('status', v)}
+        >
+          <Select.Option key="unassigned" value="unassigned">{t('status.unassigned')}</Select.Option>
+          {statusOptions.map((s) => (
+            <Select.Option key={s} value={s}>{t(`status.${s}`)}</Select.Option>
+          ))}
+        </Select>
+        <Select
+          allowClear
+          placeholder={t('filter.category')}
+          style={{ width: 140 }}
+          value={filters.category}
+          onChange={(v) => handleFilterChange('category', v)}
+        >
+          {categoryOptions.map((c) => (
+            <Select.Option key={c} value={c}>{t(`category.${c}`)}</Select.Option>
+          ))}
+        </Select>
+        <Button icon={<ReloadOutlined />} onClick={handleReset}>
+          {t('filter.reset')}
+        </Button>
+        <Button icon={<DownloadOutlined />} onClick={handleExportCSV} loading={exporting}>
+          {t('filter.export')}
+        </Button>
+      </Space>
+
+      <Table
+        rowKey="id"
+        columns={isMobile ? mobileColumns : desktopColumns}
+        dataSource={issues}
+        loading={loading}
+        scroll={{ x: isMobile ? undefined : 900, y: 'calc(100vh - 420px)' }}
+        onRow={(record) => ({
+          onClick: () => navigate(`/issue/${record.id}`),
+          style: { cursor: 'pointer' },
+        })}
+        pagination={{
+          current: pagination.current,
+          pageSize: pagination.pageSize,
+          total: pagination.total,
+          showSizeChanger: !isMobile,
+          onChange: (page, pageSize) => setPagination({ current: page, pageSize, total: pagination.total }),
+        }}
+        size={isMobile ? 'small' : undefined}
+      />
+
+      {allIssues.length > 0 && (
+        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+          <Col xs={24} sm={24} md={12}>
+            <Card size="small" title={t('filter.status')}>
+              <Column data={statusChartData} {...makeChartConfig(maxStatusValue, statusColors)} />
+            </Card>
+          </Col>
+          <Col xs={24} sm={24} md={12}>
+            <Card size="small" title={t('filter.category')}>
+              <Column data={categoryChartData} {...makeChartConfig(maxCategoryValue, categoryColors)} />
+            </Card>
+          </Col>
+        </Row>
+      )}
+    </div>
+  );
+};
+
+export default IssueList;

@@ -1,0 +1,31 @@
+node_modules/
+dist/
+*.db
+*.db-journal
+.env
+uploads/
+.DS_Store
+.trae/
+.vscode/
+server/run.log
+server/run.err
+
+# 归档与镜像产物：绝不入库
+# 历史教训：一个 588MB 的发布 zip 曾被误提交，.git 因此膨胀到 803MB
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+
+# deploy 下只忽略镜像产物，配置与文档要入库
+deploy/*.tar
+deploy/*.zip
+
+# 构建日志
+_build_log.txt
+_build_v*_log.txt
+_imgcheck.txt
+
+# Office 临时锁文件
+~$*

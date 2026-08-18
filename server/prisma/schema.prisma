@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  username    String   @unique
+  password    String
+  role        String   @default("employee")
+  displayName String?
+  department  String?
+  createdAt   DateTime @default(now())
+}
+
+model Activity {
+  id          Int      @id @default(autoincrement())
+  issueId     Int
+  action      String
+  operator    String
+  comment     String?
+  attachments String   @default("[]")
+  createdAt   DateTime @default(now())
+
+  issue       Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+}
+
+model Issue {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  category    String
+  applicant   String
+  foundAt     String?
+  location    String?
+  status      String   @default("pending")
+  assignee    String?
+  attachments String   @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  activities  Activity[]
+}

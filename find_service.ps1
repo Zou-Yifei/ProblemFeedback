@@ -1,0 +1,1 @@
+Get-Service | Where-Object { $_.Name -like '*maria*' -or $_.Name -like '*mysql*' -or $_.DisplayName -like '*maria*' -or $_.DisplayName -like '*mysql*' } | Format-List Name, DisplayName, Status | Out-File -FilePath "c:\Code\ProblemFeedback\services.txt" -Encoding UTF8

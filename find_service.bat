@@ -1,0 +1,2 @@
+@echo off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-Service | Where-Object { $_.Name -like '*maria*' -or $_.Name -like '*mysql*' -or $_.DisplayName -like '*maria*' -or $_.DisplayName -like '*mysql*' } | Format-List Name, DisplayName, Status" > "c:\Code\ProblemFeedback\services.txt" 2>&1

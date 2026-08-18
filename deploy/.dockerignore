@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+**/dist
+**/dev.db
+.env
+**/uploads
+.git
+**/*.log
+**/*.err
+*.md

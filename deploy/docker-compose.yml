@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pf-postgres
+    environment:
+      POSTGRES_USER: pfuser
+      POSTGRES_PASSWORD: pfpassword
+      POSTGRES_DB: problemfeedback
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pfuser -d problemfeedback"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    image: problemfeedback-server:latest
+    ports:
+      - "3002:3002"
+    volumes:
+      - pf-uploads:/app/uploads
+    environment:
+      - PORT=3002
+      - DATABASE_URL=postgresql://pfuser:pfpassword@postgres:5432/problemfeedback
+      - JWT_SECRET=problem-feedback-prod-key
+      - LDAP_URL=ldap://172.27.0.223:389
+      - LDAP_BIND_DN=ar914@acae.com
+      - LDAP_BIND_PASSWORD=ab123=ab123
+      - LDAP_SEARCH_BASE=ou=acae,ou=zz,dc=acae,dc=com
+      - LDAP_SYNC_BASE=OU=试验验证一部,OU=商发制造,OU=acae,OU=ZZ,DC=acae,DC=com
+      - LDAP_TIMEOUT=8000
+      - SMTP_HOST=host.docker.internal
+      - SMTP_PORT=6000
+      - SMTP_USER=
+      - SMTP_PASS=
+      - SMTP_FROM=testpoint@acae.com
+      - MAIL_DOMAIN=acae.com
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  client:
+    image: problemfeedback-client:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  pf-uploads:

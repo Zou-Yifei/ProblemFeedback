@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+**/dev.db
+.env
+**/uploads
+.git
+**/*.log
+**/*.err
+*.md
+# 构建产物/归档：不需要进构建上下文，否则上下文会有 1GB+
+deploy/
+*.tar
+*.zip
+_build_log.txt
+_build_v3_log.txt
