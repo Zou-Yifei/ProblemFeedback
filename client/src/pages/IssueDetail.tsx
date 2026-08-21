@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import StatusTag from '@/components/StatusTag';
 import ActivityTimeline from '@/components/ActivityTimeline';
 import ProcessForm from '@/components/ProcessForm';
+import type { TextAreaRef } from 'antd/es/input/TextArea';
 import type { Issue, IssueStatus } from '@/types/issue';
 import type { Activity, ActivityAction } from '@/types/activity';
 import type { User } from '@/types/user';
@@ -75,8 +76,12 @@ const IssueDetail: React.FC = () => {
     authApi.getUsers().then(setUsers).catch(() => {});
   }, []);
 
-  // 进展全文以服务端为准：加载完成、以及每次提交后都重新灌入编辑框
+  // 进展全文以服务端为准：加载完成、以及每次提交后都重新灌入编辑框。
+  // 但用户已经在框里编辑（含自动带出的日期）时不能覆盖 —— 否则刚带出的
+  // 日期会被随后返回的接口数据冲掉，表现就是「日期时灵时不灵」。
+  const progressDirtyRef = useRef(false);
   useEffect(() => {
+    if (progressDirtyRef.current) return;
     const p = activities.find((a) => a.action === 'progress');
     setProgressDraft(p?.comment || '');
   }, [activities]);
@@ -91,30 +96,39 @@ const IssueDetail: React.FC = () => {
     setFeedbackComment('');
     setFeedbackFiles([]);
     setRemarkFiles([]);
+    progressDirtyRef.current = false;
     fetchData();
   };
 
   // 光标进入进展输入框时，在末尾自动起一行并带出今天日期，人只需接着写内容。
-  // 已经存在以今天日期开头的末行时不重复添加。
-  // 使用 ref 直接操作 DOM 保证 onFocus 生效可靠，不受 React 异步渲染影响。
-  const progressRef = useRef<HTMLTextAreaElement | null>(null);
+  // 已经存在以今天日期开头的末行时不重复添加，只把光标移到末尾。
+  // 注意：antd 的 TextArea ref 不是原生 textarea，真正的 DOM 节点在
+  // ref.current.resizableTextArea.textArea 上。
+  const progressRef = useRef<TextAreaRef>(null);
+  const getProgressEl = (): HTMLTextAreaElement | undefined =>
+    progressRef.current?.resizableTextArea?.textArea;
+
+  const moveCaretToEnd = () => {
+    const el = getProgressEl();
+    if (!el) return;
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+  };
+
   const handleProgressFocus = () => {
-    const textarea = progressRef.current;
-    if (!textarea) return;
-    const val = textarea.value;
+    const val = getProgressEl()?.value ?? progressDraft;
     const today = new Date().toLocaleDateString('sv-SE');
-    const lines = val === '' ? [] : val.split('\n');
-    const last = lines.length > 0 ? lines[lines.length - 1] : '';
+    const lines = val.split('\n');
+    const last = lines[lines.length - 1] ?? '';
     if (last.startsWith(today)) {
-      textarea.setSelectionRange(val.length, val.length);
+      moveCaretToEnd();
       return;
     }
     const next = val.trim() === '' ? `${today} ` : `${val.replace(/\s+$/, '')}\n${today} `;
+    progressDirtyRef.current = true;
     setProgressDraft(next);
-    // DOM 尚未同步，微任务后定位光标到末尾
-    requestAnimationFrame(() => {
-      textarea.setSelectionRange(next.length, next.length);
-    });
+    // 等 React 把新值刷到 DOM 之后再定位光标
+    requestAnimationFrame(moveCaretToEnd);
   };
 
   const handleProgressSubmit = async () => {
@@ -337,7 +351,10 @@ const IssueDetail: React.FC = () => {
                 ref={progressRef}
                 rows={6}
                 value={progressDraft}
-                onChange={(e) => setProgressDraft(e.target.value)}
+                onChange={(e) => {
+                  progressDirtyRef.current = true;
+                  setProgressDraft(e.target.value);
+                }}
                 onFocus={handleProgressFocus}
                 placeholder={t('activity.progressCommentPlaceholder')}
                 maxLength={4000}
