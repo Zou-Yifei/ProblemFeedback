@@ -11,7 +11,7 @@ const router = Router();
 const VALID_ACTIONS = ['created', 'assigned', 'processed', 'confirmed', 'rejected', 'progress', 'remark'];
 
 // 必须填写文字说明的动作
-const COMMENT_REQUIRED_ACTIONS = ['assigned', 'progress', 'remark'];
+const COMMENT_REQUIRED_ACTIONS = ['assigned', 'progress', 'remark', 'processed', 'rejected'];
 
 router.get('/:issueId', async (req: Request, res: Response) => {
   try {

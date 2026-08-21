@@ -9,10 +9,9 @@ import { authApi } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
 import StatusTag from '@/components/StatusTag';
 import ActivityTimeline from '@/components/ActivityTimeline';
-import ProcessForm from '@/components/ProcessForm';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import type { Issue, IssueStatus } from '@/types/issue';
-import type { Activity, ActivityAction } from '@/types/activity';
+import type { Activity } from '@/types/activity';
 import type { User } from '@/types/user';
 
 const { TextArea } = Input;
@@ -27,7 +26,6 @@ const IssueDetail: React.FC = () => {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeAction, setActiveAction] = useState<ActivityAction | null>(null);
   const [assigneeValue, setAssigneeValue] = useState<string | undefined>(undefined);
   const [assignComment, setAssignComment] = useState('');
   const [processComment, setProcessComment] = useState('');
@@ -36,10 +34,10 @@ const IssueDetail: React.FC = () => {
   // 进展反馈：一次完整文档，不断追加日期分段
   const [progressDraft, setProgressDraft] = useState('');
   const [feedbackFiles, setFeedbackFiles] = useState<File[]>([]);
-  // 领导补充意见：逐条独立
   const [feedbackAction, setFeedbackAction] = useState<'remark' | null>(null);
   const [feedbackComment, setFeedbackComment] = useState('');
   const [remarkFiles, setRemarkFiles] = useState<File[]>([]);
+  const [auditComment, setAuditComment] = useState('');
 
   const isLeader = user?.role === 'leader';
   const isAssignee = user?.username === issue?.assignee;
@@ -87,7 +85,6 @@ const IssueDetail: React.FC = () => {
   }, [activities]);
 
   const handleActionSuccess = () => {
-    setActiveAction(null);
     setAssigneeValue(undefined);
     setAssignComment('');
     setProcessComment('');
@@ -96,6 +93,7 @@ const IssueDetail: React.FC = () => {
     setFeedbackComment('');
     setFeedbackFiles([]);
     setRemarkFiles([]);
+    setAuditComment('');
     progressDirtyRef.current = false;
     fetchData();
   };
@@ -201,11 +199,15 @@ const IssueDetail: React.FC = () => {
 
   const handleProcessSubmit = async () => {
     if (!id) return;
+    if (!processComment.trim()) {
+      message.warning(t('activity.commentPlaceholder'));
+      return;
+    }
     setSubmitting(true);
     try {
       await activityApi.create(
         parseInt(id, 10),
-        { action: 'processed', comment: processComment || undefined },
+        { action: 'processed', comment: processComment.trim() },
         processFiles.length > 0 ? processFiles : undefined
       );
       message.success(t('common.updateSuccess'));
@@ -228,21 +230,28 @@ const IssueDetail: React.FC = () => {
     }
   };
 
-  const handleConfirm = async () => {
-    if (!id) return;
+  // 审核意见：通过时可不填，驳回时必须写明理由。
+  const submitAudit = async (action: 'confirmed' | 'rejected') => {
+    if (!id || submitting) return;
+    const text = auditComment.trim();
+    if (action === 'rejected' && !text) {
+      message.warning(t('activity.auditCommentRequired'));
+      return;
+    }
+    setSubmitting(true);
     try {
-      await activityApi.create(parseInt(id, 10), { action: 'confirmed', comment: 'Confirmed' });
+      await activityApi.create(parseInt(id, 10), { action, comment: text || undefined });
       message.success(t('common.updateSuccess'));
       handleActionSuccess();
     } catch {
       message.error(t('common.updateError'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleReject = async () => {
-    if (!id) return;
-    setActiveAction('rejected');
-  };
+  const handleConfirm = () => submitAudit('confirmed');
+  const handleReject = () => submitAudit('rejected');
 
   if (loading) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
   if (!issue) return <div>Not found</div>;
@@ -482,11 +491,17 @@ const IssueDetail: React.FC = () => {
 
           {canSubmit && (
             <div>
+              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
+                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
+                {t('activity.commentLabel')}
+              </div>
               <TextArea
                 rows={3}
                 value={processComment}
                 onChange={(e) => setProcessComment(e.target.value)}
                 placeholder={t('activity.commentPlaceholder')}
+                maxLength={500}
+                showCount
                 style={{ marginBottom: 8 }}
               />
               <Upload
@@ -496,29 +511,35 @@ const IssueDetail: React.FC = () => {
               >
                 <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
               </Upload>
-              <Button type="primary" loading={submitting} onClick={handleProcessSubmit} style={{ marginTop: 8 }}>
+              <Button type="primary" loading={submitting} disabled={!processComment.trim()} onClick={handleProcessSubmit} style={{ marginTop: 8 }}>
                 {t('activity.submitBtn')}
               </Button>
             </div>
           )}
 
           {canConfirm && (
-            <Space>
-              <Button type="primary" icon={<CheckOutlined />} style={{ background: '#52c41a', borderColor: '#52c41a' }} onClick={handleConfirm}>
-                {t('activity.confirmedBtn')}
-              </Button>
-              <Button danger icon={<CloseOutlined />} onClick={handleReject}>
-                {t('activity.rejectedBtn')}
-              </Button>
-            </Space>
-          )}
-
-          {activeAction && (
-            <ProcessForm
-              issueId={issue.id}
-              action={activeAction}
-              onSuccess={handleActionSuccess}
-            />
+            <div>
+              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
+                {t('activity.auditCommentLabel')}
+                <span style={{ color: '#999', marginLeft: 6, fontSize: 12 }}>{t('activity.auditCommentHint')}</span>
+              </div>
+              <TextArea
+                rows={3}
+                value={auditComment}
+                onChange={(e) => setAuditComment(e.target.value)}
+                placeholder={t('activity.auditCommentPlaceholder')}
+                maxLength={500}
+                showCount
+              />
+              <Space style={{ marginTop: 12 }}>
+                <Button type="primary" icon={<CheckOutlined />} style={{ background: '#52c41a', borderColor: '#52c41a' }} loading={submitting} onClick={handleConfirm}>
+                  {t('activity.confirmedBtn')}
+                </Button>
+                <Button danger icon={<CloseOutlined />} loading={submitting} disabled={!auditComment.trim()} onClick={handleReject}>
+                  {t('activity.rejectedBtn')}
+                </Button>
+              </Space>
+            </div>
           )}
         </Card>
       )}
