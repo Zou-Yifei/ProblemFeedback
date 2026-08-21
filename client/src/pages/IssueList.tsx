@@ -174,7 +174,7 @@ const IssueList: React.FC = () => {
       dataIndex: 'lastProgressAt',
       key: 'lastProgressAt',
       width: 100,
-      render: (v: string | null) => <LastProgress value={v} />,
+      render: (v: string | null, r: Issue) => <LastProgress value={v} status={r.status} />,
     },
     { title: t('table.assignee'), dataIndex: 'assignee', key: 'assignee', width: 70, render: (v: string | null) => v ? (nameMap[v] || v) : '-' },
   ];
@@ -198,6 +198,7 @@ const IssueList: React.FC = () => {
       render: (status: IssueStatus, record: Issue) => <StatusTag status={status} assignee={record.assignee} />,
     },
     { title: t('table.assignee'), dataIndex: 'assignee', key: 'assignee', width: 55, render: (v: string | null) => v ? getShortName(v) : '-' },
+    { title: t('table.lastProgress'), dataIndex: 'lastProgressAt', key: 'lastProgressAt', width: 80, render: (v: string | null, r: Issue) => <LastProgress value={v} compact status={r.status} /> },
   ];
 
   const maxStatusValue = Math.max(...statusChartData.map((d) => d.value), 1);

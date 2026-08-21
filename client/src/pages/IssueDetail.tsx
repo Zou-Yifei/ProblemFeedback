@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Descriptions, Card, Button, Space, Select, Input, Upload, message, Spin, Popconfirm } from 'antd';
 import { ArrowLeftOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, UploadOutlined, MessageOutlined } from '@ant-design/icons';
@@ -32,7 +32,7 @@ const IssueDetail: React.FC = () => {
   const [processComment, setProcessComment] = useState('');
   const [processFiles, setProcessFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  // 过程进展反馈：一份累积编辑的全文，提交时整段覆盖
+  // 进展反馈：一次完整文档，不断追加日期分段
   const [progressDraft, setProgressDraft] = useState('');
   const [feedbackFiles, setFeedbackFiles] = useState<File[]>([]);
   // 领导补充意见：逐条独立
@@ -96,14 +96,24 @@ const IssueDetail: React.FC = () => {
 
   // 光标进入进展输入框时，在末尾自动起一行并带出今天日期，人只需接着写内容。
   // 已经存在以今天日期开头的末行时不重复添加。
+  // 使用 ref 直接操作 DOM 保证 onFocus 生效可靠，不受 React 异步渲染影响。
+  const progressRef = useRef<HTMLTextAreaElement | null>(null);
   const handleProgressFocus = () => {
+    const textarea = progressRef.current;
+    if (!textarea) return;
+    const val = textarea.value;
     const today = new Date().toLocaleDateString('sv-SE');
-    setProgressDraft((prev) => {
-      const lines = prev.split('\n');
-      const last = lines[lines.length - 1];
-      if (last.startsWith(today)) return prev;
-      if (prev.trim() === '') return `${today} `;
-      return `${prev.replace(/\s+$/, '')}\n${today} `;
+    const lines = val === '' ? [] : val.split('\n');
+    const last = lines.length > 0 ? lines[lines.length - 1] : '';
+    if (last.startsWith(today)) {
+      textarea.setSelectionRange(val.length, val.length);
+      return;
+    }
+    const next = val.trim() === '' ? `${today} ` : `${val.replace(/\s+$/, '')}\n${today} `;
+    setProgressDraft(next);
+    // DOM 尚未同步，微任务后定位光标到末尾
+    requestAnimationFrame(() => {
+      textarea.setSelectionRange(next.length, next.length);
     });
   };
 
@@ -316,7 +326,15 @@ const IssueDetail: React.FC = () => {
         <Card title={t('activity.progressTitle')} style={{ marginTop: 16 }}>
           {canProgress ? (
             <div>
+              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
+                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
+                {t('activity.progressCommentLabel')}
+              </div>
+              <div style={{ marginBottom: 6, padding: '8px 10px', background: '#f5f5f5', border: '1px solid #e8e8e8', borderRadius: 4, fontSize: 12, color: '#999', whiteSpace: 'pre-wrap', fontFamily: '"Courier New", monospace' }}>
+                {t('activity.progressCommentExample')}
+              </div>
               <TextArea
+                ref={progressRef}
                 rows={6}
                 value={progressDraft}
                 onChange={(e) => setProgressDraft(e.target.value)}
@@ -324,6 +342,7 @@ const IssueDetail: React.FC = () => {
                 placeholder={t('activity.progressCommentPlaceholder')}
                 maxLength={4000}
                 showCount
+                style={{ backgroundColor: '#fafafa' }}
               />
               <div style={{ marginTop: 8 }}>
                 <Upload
