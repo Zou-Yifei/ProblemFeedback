@@ -206,27 +206,28 @@ const IssueDetail: React.FC = () => {
     }
   };
 
-  const handleConfirm = async () => {
-    if (!id) return;
+  // 审核意见：通过时可不填，驳回时必须写明理由。
+  const submitAudit = async (action: 'confirmed' | 'rejected') => {
+    if (!id || submitting) return;
+    const text = auditComment.trim();
+    if (action === 'rejected' && !text) {
+      message.warning(t('activity.auditCommentRequired'));
+      return;
+    }
+    setSubmitting(true);
     try {
-      await activityApi.create(parseInt(id, 10), { action: 'confirmed', comment: auditComment.trim() || undefined });
+      await activityApi.create(parseInt(id, 10), { action, comment: text || undefined });
       message.success(t('common.updateSuccess'));
       handleActionSuccess();
     } catch {
       message.error(t('common.updateError'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleReject = async () => {
-    if (!id) return;
-    try {
-      await activityApi.create(parseInt(id, 10), { action: 'rejected', comment: auditComment.trim() || undefined });
-      message.success(t('common.updateSuccess'));
-      handleActionSuccess();
-    } catch {
-      message.error(t('common.updateError'));
-    }
-  };
+  const handleConfirm = () => submitAudit('confirmed');
+  const handleReject = () => submitAudit('rejected');
 
   if (loading) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
   if (!issue) return <div>Not found</div>;
@@ -483,8 +484,8 @@ const IssueDetail: React.FC = () => {
           {canConfirm && (
             <div>
               <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
-                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
                 {t('activity.auditCommentLabel')}
+                <span style={{ color: '#999', marginLeft: 6, fontSize: 12 }}>{t('activity.auditCommentHint')}</span>
               </div>
               <TextArea
                 rows={3}
@@ -495,7 +496,7 @@ const IssueDetail: React.FC = () => {
                 showCount
               />
               <Space style={{ marginTop: 12 }}>
-                <Button type="primary" icon={<CheckOutlined />} style={{ background: '#52c41a', borderColor: '#52c41a' }} loading={submitting} disabled={!auditComment.trim()} onClick={handleConfirm}>
+                <Button type="primary" icon={<CheckOutlined />} style={{ background: '#52c41a', borderColor: '#52c41a' }} loading={submitting} onClick={handleConfirm}>
                   {t('activity.confirmedBtn')}
                 </Button>
                 <Button danger icon={<CloseOutlined />} loading={submitting} disabled={!auditComment.trim()} onClick={handleReject}>
