@@ -218,26 +218,32 @@ const MyTasks: React.FC = () => {
   ];
 
   const mobileColumns = [
-    { title: t('table.id'), key: 'index', width: 36, render: (_: unknown, __: unknown, index: number) => index + 1 },
-    { title: t('table.title'), dataIndex: 'title', key: 'title', width: 90, ellipsis: true, render: (text: string) => <span style={{ fontWeight: 600, fontSize: 12 }}>{text}</span> },
+    { title: t('table.id'), key: 'index', width: 40, render: (_: unknown, __: unknown, index: number) => index + 1 },
+    { title: t('table.title'), dataIndex: 'title', key: 'title', width: 100, ellipsis: true, render: (text: string) => <span style={{ fontWeight: 600, fontSize: 12 }}>{text}</span> },
     {
       title: t('table.category'),
       dataIndex: 'category',
       key: 'category',
-      width: 55,
+      width: 58,
       render: (cat: string) => t(`category.${cat}`),
     },
-    ...(isLeader ? [{ title: t('table.applicant'), dataIndex: 'applicant', key: 'applicant', width: 55, render: (v: string) => getShortName(v) }] : []),
+    ...(isLeader ? [{ title: t('table.applicant'), dataIndex: 'applicant', key: 'applicant', width: 58, render: (v: string) => getShortName(v) }] : []),
     {
       title: t('table.status'),
       dataIndex: 'status',
       key: 'status',
-      width: 60,
+      width: 64,
       render: (status: IssueStatus, record: Issue) => <StatusTag status={status} assignee={record.assignee} />,
     },
-    { title: t('table.assignee'), dataIndex: 'assignee', key: 'assignee', width: 55, render: (v: string | null) => v ? getShortName(v) : '-' },
-    { title: t('table.lastProgress'), dataIndex: 'lastProgressAt', key: 'lastProgressAt', width: 88, render: (v: string | null, r: Issue) => <LastProgress value={v} compact status={r.status} /> },
+    // 进展日期排在负责人之前：手机屏幕窄，越靠后越要多划几下才看得到
+    { title: t('table.lastProgress'), dataIndex: 'lastProgressAt', key: 'lastProgressAt', width: 90, render: (v: string | null, r: Issue) => <LastProgress value={v} compact status={r.status} /> },
+    { title: t('table.assignee'), dataIndex: 'assignee', key: 'assignee', width: 58, render: (v: string | null) => v ? getShortName(v) : '-' },
   ];
+
+  // 手机端必须显式给 scroll.x，否则 antd 只认 scroll.y，把表体设成
+  // overflow-x: hidden，超出屏宽的末尾列（进展日期）直接被裁掉、划都划不出来。
+  // 给足总列宽后表格可以左右滑动，边缘还会出现 antd 自带的滚动阴影提示。
+  const mobileScrollX = isLeader ? 468 : 410;
 
   const cardStyle = (status: StatusFilterKey): React.CSSProperties => ({
     cursor: 'pointer',
@@ -329,9 +335,13 @@ const MyTasks: React.FC = () => {
         columns={isMobile ? mobileColumns : desktopColumns}
         dataSource={issues}
         loading={loading}
-        onRow={(record) => ({ onClick: () => navigate(`/issue/${record.id}`), style: { cursor: 'pointer' } })}
+        onRow={(record, index) => ({
+          // 同 IssueList：带上列表里显示的行序号，供详情页面包屑使用
+          onClick: () => navigate(`/issue/${record.id}`, { state: { seq: (index ?? 0) + 1 } }),
+          style: { cursor: 'pointer' },
+        })}
         pagination={{ pageSize: 10, showSizeChanger: !isMobile }}
-        scroll={{ x: isMobile ? undefined : 1200, y: 'calc(100vh - 420px)' }}
+        scroll={{ x: isMobile ? mobileScrollX : 1200, y: 'calc(100vh - 420px)' }}
         size={isMobile ? 'small' : undefined}
       />
     </div>

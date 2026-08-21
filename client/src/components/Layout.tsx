@@ -68,7 +68,10 @@ const Layout: React.FC = () => {
 
   if (location.pathname.startsWith('/issue/')) {
     breadcrumbItems.push({ title: <span>{t('nav.list')}</span> });
-    breadcrumbItems.push({ title: <span>#{location.pathname.split('/').pop()}</span> });
+    // 显示列表里那一行的序号（1、2、3…），不是数据库 id。
+    // 序号由列表点击时通过路由 state 带过来；直接输 URL 进来时没有，那就只显示到「问题列表」。
+    const seq = (location.state as { seq?: number } | null)?.seq;
+    if (seq) breadcrumbItems.push({ title: <span>{seq}</span> });
   } else if (breadcrumbMap[location.pathname]) {
     breadcrumbItems.push({ title: <span>{breadcrumbMap[location.pathname]}</span> });
   }

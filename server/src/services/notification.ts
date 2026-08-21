@@ -33,7 +33,21 @@ interface EmailContent {
   html: string;
 }
 
-function buildEmailContent(action: string, issueId: number, title: string, extra?: string): EmailContent {
+// 标题/内容/备注都是用户自由输入，直接拼进 HTML 会破坏版面（甚至注入标签），
+// 转义后再把换行还原成 <br>，问题内容的分段才能在邮件里保持原样。
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function toHtmlText(text: string): string {
+  return escapeHtml(text).replace(/\n/g, '<br>');
+}
+
+function buildEmailContent(action: string, title: string, description: string, extra?: string): EmailContent {
   const link = `http://testpoint.acae.com/pf/`;
   const baseStyles = 'font-family: "Microsoft YaHei", Arial, sans-serif; color: #333; line-height: 1.6;';
 
@@ -53,15 +67,31 @@ function buildEmailContent(action: string, issueId: number, title: string, extra
   const html = `
 <div style="${baseStyles}">
   <h3 style="color: #1a73e8; border-bottom: 1px solid #eee; padding-bottom: 8px;">${header}</h3>
-  <p><b>问题编号:</b> #${issueId}</p>
-  <p><b>问题标题:</b> ${title}</p>
-  ${extra ? `<p><b>备注:</b> ${extra}</p>` : ''}
+  <p><b>问题标题:</b> ${escapeHtml(title)}</p>
+  ${description ? `<p><b>问题内容:</b> ${toHtmlText(description)}</p>` : ''}
+  ${extra ? `<p><b>备注:</b> ${toHtmlText(extra)}</p>` : ''}
   <hr style="border: none; border-top: 1px solid #eee; margin: 16px 0;">
   <p>请登录<a href="${link}" style="color: #1a73e8;">试验回声台</a>查看详情。</p>
   <p style="color: #999; font-size: 12px; margin-top: 24px;">此邮件由系统自动发送，请勿回复。</p>
 </div>`;
 
   return { subject, html };
+}
+
+// 各处 notify 只拿得到 issueId 和标题，问题内容在这里补齐，
+// 这样调用方不用为了发邮件多传一份正文。
+async function buildEmail(action: string, issueId: number, title: string, extra?: string): Promise<EmailContent> {
+  let description = '';
+  try {
+    const issue = await prisma.issue.findUnique({
+      where: { id: issueId },
+      select: { description: true },
+    });
+    description = issue?.description || '';
+  } catch (error) {
+    console.error('Load issue description for email failed:', error);
+  }
+  return buildEmailContent(action, title, description, extra);
 }
 
 async function sendEmail(recipients: string[], email: EmailContent): Promise<void> {
@@ -91,51 +121,52 @@ async function getLeaders(): Promise<string[]> {
   return leaders.map((u) => u.username);
 }
 
-export async function notifyIssueCreated(issueId: number, title: string, operator: string): Promise<void> {
-  const leaders = await getLeaders();
-  const recipients = leaders.filter((u) => u !== operator);
-  const email = buildEmailContent('created', issueId, title);
+// 收件人一律按角色算，不再把「操作人自己」剔掉：
+// 领导给自己指派、或自己就是责任人时，原来会一封都收不到，测试时看不见效果。
+// operator 参数保留只是为了不动各处调用方。
+
+export async function notifyIssueCreated(issueId: number, title: string, _operator: string): Promise<void> {
+  const recipients = await getLeaders();
+  const email = await buildEmail('created', issueId, title);
   await sendEmail(recipients, email);
 }
 
-export async function notifyAssigned(issueId: number, title: string, assignee: string, operator: string): Promise<void> {
-  const recipients = assignee !== operator ? [assignee] : [];
-  const email = buildEmailContent('assigned', issueId, title);
+export async function notifyAssigned(issueId: number, title: string, assignee: string, _operator: string): Promise<void> {
+  const recipients = assignee ? [assignee] : [];
+  const email = await buildEmail('assigned', issueId, title);
   await sendEmail(recipients, email);
 }
 
-export async function notifyProcessed(issueId: number, title: string, operator: string): Promise<void> {
-  const leaders = await getLeaders();
-  const recipients = leaders.filter((u) => u !== operator);
-  const email = buildEmailContent('processed', issueId, title);
+export async function notifyProcessed(issueId: number, title: string, _operator: string): Promise<void> {
+  const recipients = await getLeaders();
+  const email = await buildEmail('processed', issueId, title);
   await sendEmail(recipients, email);
 }
 
-export async function notifyConfirmed(issueId: number, title: string, applicant: string, assignee: string | null, operator: string): Promise<void> {
+export async function notifyConfirmed(issueId: number, title: string, applicant: string, assignee: string | null, _operator: string): Promise<void> {
   const set = new Set<string>();
-  if (applicant && applicant !== operator) set.add(applicant);
-  if (assignee && assignee !== operator) set.add(assignee);
-  const email = buildEmailContent('confirmed', issueId, title);
+  if (applicant) set.add(applicant);
+  if (assignee) set.add(assignee);
+  const email = await buildEmail('confirmed', issueId, title);
   await sendEmail(Array.from(set), email);
 }
 
-export async function notifyRejected(issueId: number, title: string, assignee: string | null, operator: string): Promise<void> {
-  const recipients = assignee && assignee !== operator ? [assignee] : [];
-  const email = buildEmailContent('rejected', issueId, title);
+export async function notifyRejected(issueId: number, title: string, assignee: string | null, _operator: string): Promise<void> {
+  const recipients = assignee ? [assignee] : [];
+  const email = await buildEmail('rejected', issueId, title);
   await sendEmail(recipients, email);
 }
 
 // 责任人反馈进展 -> 通知领导
-export async function notifyProgress(issueId: number, title: string, operator: string, comment: string): Promise<void> {
-  const leaders = await getLeaders();
-  const recipients = leaders.filter((u) => u !== operator);
-  const email = buildEmailContent('progress', issueId, title, comment);
+export async function notifyProgress(issueId: number, title: string, _operator: string, comment: string): Promise<void> {
+  const recipients = await getLeaders();
+  const email = await buildEmail('progress', issueId, title, comment);
   await sendEmail(recipients, email);
 }
 
 // 领导补充意见 -> 通知责任人
-export async function notifyRemark(issueId: number, title: string, assignee: string | null, operator: string, comment: string): Promise<void> {
-  const recipients = assignee && assignee !== operator ? [assignee] : [];
-  const email = buildEmailContent('remark', issueId, title, comment);
+export async function notifyRemark(issueId: number, title: string, assignee: string | null, _operator: string, comment: string): Promise<void> {
+  const recipients = assignee ? [assignee] : [];
+  const email = await buildEmail('remark', issueId, title, comment);
   await sendEmail(recipients, email);
 }

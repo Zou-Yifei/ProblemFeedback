@@ -9,7 +9,6 @@ import { authApi } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
 import StatusTag from '@/components/StatusTag';
 import ActivityTimeline from '@/components/ActivityTimeline';
-import type { TextAreaRef } from 'antd/es/input/TextArea';
 import type { Issue, IssueStatus } from '@/types/issue';
 import type { Activity } from '@/types/activity';
 import type { User } from '@/types/user';
@@ -75,8 +74,7 @@ const IssueDetail: React.FC = () => {
   }, []);
 
   // 进展全文以服务端为准：加载完成、以及每次提交后都重新灌入编辑框。
-  // 但用户已经在框里编辑（含自动带出的日期）时不能覆盖 —— 否则刚带出的
-  // 日期会被随后返回的接口数据冲掉，表现就是「日期时灵时不灵」。
+  // 但用户正在框里编辑时不能覆盖，否则会打断正在输入的内容。
   const progressDirtyRef = useRef(false);
   useEffect(() => {
     if (progressDirtyRef.current) return;
@@ -96,37 +94,6 @@ const IssueDetail: React.FC = () => {
     setAuditComment('');
     progressDirtyRef.current = false;
     fetchData();
-  };
-
-  // 光标进入进展输入框时，在末尾自动起一行并带出今天日期，人只需接着写内容。
-  // 已经存在以今天日期开头的末行时不重复添加，只把光标移到末尾。
-  // 注意：antd 的 TextArea ref 不是原生 textarea，真正的 DOM 节点在
-  // ref.current.resizableTextArea.textArea 上。
-  const progressRef = useRef<TextAreaRef>(null);
-  const getProgressEl = (): HTMLTextAreaElement | undefined =>
-    progressRef.current?.resizableTextArea?.textArea;
-
-  const moveCaretToEnd = () => {
-    const el = getProgressEl();
-    if (!el) return;
-    const end = el.value.length;
-    el.setSelectionRange(end, end);
-  };
-
-  const handleProgressFocus = () => {
-    const val = getProgressEl()?.value ?? progressDraft;
-    const today = new Date().toLocaleDateString('sv-SE');
-    const lines = val.split('\n');
-    const last = lines[lines.length - 1] ?? '';
-    if (last.startsWith(today)) {
-      moveCaretToEnd();
-      return;
-    }
-    const next = val.trim() === '' ? `${today} ` : `${val.replace(/\s+$/, '')}\n${today} `;
-    progressDirtyRef.current = true;
-    setProgressDraft(next);
-    // 等 React 把新值刷到 DOM 之后再定位光标
-    requestAnimationFrame(moveCaretToEnd);
   };
 
   const handleProgressSubmit = async () => {
@@ -353,18 +320,13 @@ const IssueDetail: React.FC = () => {
                 <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
                 {t('activity.progressCommentLabel')}
               </div>
-              <div style={{ marginBottom: 6, padding: '8px 10px', background: '#f5f5f5', border: '1px solid #e8e8e8', borderRadius: 4, fontSize: 12, color: '#999', whiteSpace: 'pre-wrap', fontFamily: '"Courier New", monospace' }}>
-                {t('activity.progressCommentExample')}
-              </div>
               <TextArea
-                ref={progressRef}
                 rows={6}
                 value={progressDraft}
                 onChange={(e) => {
                   progressDirtyRef.current = true;
                   setProgressDraft(e.target.value);
                 }}
-                onFocus={handleProgressFocus}
                 placeholder={t('activity.progressCommentPlaceholder')}
                 maxLength={4000}
                 showCount

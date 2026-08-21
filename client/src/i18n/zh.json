@@ -134,7 +134,6 @@
     "remarkTitle": "补充意见",
     "progressCommentLabel": "进展说明",
     "progressCommentPlaceholder": "每次在最后另起一行填写，例如：\n2026-08-17 已提交采购申请，供应商预计两周内报价",
-    "progressCommentExample": "填写格式示例：\n2026-08-17 已提交采购申请，供应商预计两周内报价\n2026-08-20 供应商已报价，等待领导出具评审",
     "progressCommentRequired": "请填写进展说明后再提交",
     "progressEmpty": "暂无进展反馈",
     "remarkCommentLabel": "意见内容",

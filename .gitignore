@@ -25,6 +25,7 @@ deploy/*.zip
 # 构建日志
 _build_log.txt
 _build_v*_log.txt
+_build_release_log.txt
 _imgcheck.txt
 
 # Office 临时锁文件

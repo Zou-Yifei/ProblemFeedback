@@ -134,7 +134,6 @@
     "remarkTitle": "Add Remark",
     "progressCommentLabel": "Progress Notes",
     "progressCommentPlaceholder": "Add a new line at the end each time, e.g.\n2026-08-17 Purchase request submitted, quote expected in two weeks",
-    "progressCommentExample": "Example format:\n2026-08-17 Purchase request submitted, quote expected in two weeks\n2026-08-20 Supplier has quoted, waiting for leader's assessment",
     "progressCommentRequired": "Please enter the progress note before submitting",
     "progressEmpty": "No progress reported yet",
     "remarkCommentLabel": "Remark",
