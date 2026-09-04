@@ -55,8 +55,8 @@ function buildEmailContent(action: string, title: string, description: string, e
     created: '新问题待审核',
     assigned: '问题已分配处理人',
     processed: '问题已处理完成，待审核',
-    confirmed: '您的问题已确认解决',
-    rejected: '您处理的问题已被退回',
+    confirmed: '问题已确认解决',
+    rejected: '问题已被退回',
     progress: '问题有新的进展反馈',
     remark: '问题被补充了领导意见',
   };
