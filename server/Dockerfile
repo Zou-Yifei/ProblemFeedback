@@ -1,7 +1,7 @@
 FROM node:20 AS builder
 WORKDIR /app
 COPY server/package*.json ./
-RUN npm ci
+RUN npm config set registry https://registry.npmmirror.com && npm ci
 COPY tsconfig.base.json /tsconfig.base.json
 COPY server/ ./
 RUN npx prisma generate
