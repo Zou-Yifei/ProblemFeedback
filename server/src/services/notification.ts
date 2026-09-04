@@ -53,12 +53,12 @@ function buildEmailContent(action: string, title: string, description: string, e
 
   const actionLabels: Record<string, string> = {
     created: '新问题待审核',
-    assigned: '有新问题分配给您',
+    assigned: '问题已分配处理人',
     processed: '问题已处理完成，待审核',
     confirmed: '您的问题已确认解决',
     rejected: '您处理的问题已被退回',
     progress: '问题有新的进展反馈',
-    remark: '领导对您负责的问题补充了意见',
+    remark: '问题被补充了领导意见',
   };
 
   const header = actionLabels[action] || '问题状态更新';
@@ -131,16 +131,22 @@ export async function notifyIssueCreated(issueId: number, title: string, _operat
   await sendEmail(recipients, email);
 }
 
-export async function notifyAssigned(issueId: number, title: string, assignee: string, _operator: string): Promise<void> {
-  const recipients = assignee ? [assignee] : [];
+// 除 created 外，所有流程变更都额外通知问题提出人（applicant）。
+// applicant 可能为空（历史数据），也可能与指派人/领导重复，统一用 Set 去重。
+
+export async function notifyAssigned(issueId: number, title: string, assignee: string, applicant: string | null, _operator: string): Promise<void> {
+  const set = new Set<string>();
+  if (assignee) set.add(assignee);
+  if (applicant) set.add(applicant);
   const email = await buildEmail('assigned', issueId, title);
-  await sendEmail(recipients, email);
+  await sendEmail(Array.from(set), email);
 }
 
-export async function notifyProcessed(issueId: number, title: string, _operator: string): Promise<void> {
-  const recipients = await getLeaders();
+export async function notifyProcessed(issueId: number, title: string, applicant: string | null, _operator: string): Promise<void> {
+  const set = new Set<string>(await getLeaders());
+  if (applicant) set.add(applicant);
   const email = await buildEmail('processed', issueId, title);
-  await sendEmail(recipients, email);
+  await sendEmail(Array.from(set), email);
 }
 
 export async function notifyConfirmed(issueId: number, title: string, applicant: string, assignee: string | null, _operator: string): Promise<void> {
@@ -151,22 +157,27 @@ export async function notifyConfirmed(issueId: number, title: string, applicant:
   await sendEmail(Array.from(set), email);
 }
 
-export async function notifyRejected(issueId: number, title: string, assignee: string | null, _operator: string): Promise<void> {
-  const recipients = assignee ? [assignee] : [];
+export async function notifyRejected(issueId: number, title: string, assignee: string | null, applicant: string | null, _operator: string): Promise<void> {
+  const set = new Set<string>();
+  if (assignee) set.add(assignee);
+  if (applicant) set.add(applicant);
   const email = await buildEmail('rejected', issueId, title);
-  await sendEmail(recipients, email);
+  await sendEmail(Array.from(set), email);
 }
 
-// 责任人反馈进展 -> 通知领导
-export async function notifyProgress(issueId: number, title: string, _operator: string, comment: string): Promise<void> {
-  const recipients = await getLeaders();
+// 责任人反馈进展 -> 通知领导 + 提出人
+export async function notifyProgress(issueId: number, title: string, applicant: string | null, _operator: string, comment: string): Promise<void> {
+  const set = new Set<string>(await getLeaders());
+  if (applicant) set.add(applicant);
   const email = await buildEmail('progress', issueId, title, comment);
-  await sendEmail(recipients, email);
+  await sendEmail(Array.from(set), email);
 }
 
-// 领导补充意见 -> 通知责任人
-export async function notifyRemark(issueId: number, title: string, assignee: string | null, _operator: string, comment: string): Promise<void> {
-  const recipients = assignee ? [assignee] : [];
+// 领导补充意见 -> 通知责任人 + 提出人
+export async function notifyRemark(issueId: number, title: string, assignee: string | null, applicant: string | null, _operator: string, comment: string): Promise<void> {
+  const set = new Set<string>();
+  if (assignee) set.add(assignee);
+  if (applicant) set.add(applicant);
   const email = await buildEmail('remark', issueId, title, comment);
-  await sendEmail(recipients, email);
+  await sendEmail(Array.from(set), email);
 }

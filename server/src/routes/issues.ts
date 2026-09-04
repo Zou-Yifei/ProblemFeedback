@@ -62,7 +62,7 @@ router.post('/', upload.array('attachments', 5), async (req: AuthRequest, res: R
 
     notifyIssueCreated(issue.id, title, operator).catch(console.error);
     if (assignee) {
-      notifyAssigned(issue.id, title, assignee, operator).catch(console.error);
+      notifyAssigned(issue.id, title, assignee, applicant, operator).catch(console.error);
     }
 
     res.status(201).json({ ...issue, attachments: JSON.parse(issue.attachments) });

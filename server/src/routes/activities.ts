@@ -129,22 +129,22 @@ router.post('/:issueId', upload.array('attachments', 5), async (req: AuthRequest
     });
 
     if (action === 'assigned' && req.body.assignee) {
-      notifyAssigned(issueId, issue.title, req.body.assignee, operator).catch(console.error);
+      notifyAssigned(issueId, issue.title, req.body.assignee, issue.applicant, operator).catch(console.error);
     }
     if (action === 'processed') {
-      notifyProcessed(issueId, issue.title, operator).catch(console.error);
+      notifyProcessed(issueId, issue.title, issue.applicant, operator).catch(console.error);
     }
     if (action === 'confirmed') {
       notifyConfirmed(issueId, issue.title, issue.applicant, issue.assignee, operator).catch(console.error);
     }
     if (action === 'rejected') {
-      notifyRejected(issueId, issue.title, issue.assignee, operator).catch(console.error);
+      notifyRejected(issueId, issue.title, issue.assignee, issue.applicant, operator).catch(console.error);
     }
     if (action === 'progress') {
-      notifyProgress(issueId, issue.title, operator, comment.trim()).catch(console.error);
+      notifyProgress(issueId, issue.title, issue.applicant, operator, comment.trim()).catch(console.error);
     }
     if (action === 'remark') {
-      notifyRemark(issueId, issue.title, issue.assignee, operator, comment.trim()).catch(console.error);
+      notifyRemark(issueId, issue.title, issue.assignee, issue.applicant, operator, comment.trim()).catch(console.error);
     }
 
     res.status(201).json({ ...activity, attachments: JSON.parse(activity.attachments) });
