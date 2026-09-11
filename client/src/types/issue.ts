@@ -1,4 +1,4 @@
-export type IssueCategory = 'research' | 'equipment' | 'safety' | 'quality' | 'personnel' | 'other';
+export type IssueCategory = 'research' | 'equipment' | 'tooling' | 'safety' | 'quality' | 'personnel' | 'other';
 
 export type IssueStatus = 'pending' | 'reviewing' | 'confirmed';
 

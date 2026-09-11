@@ -16,6 +16,7 @@
   "category": {
     "research": "Model Task",
     "equipment": "Equipment",
+    "tooling": "Tooling",
     "safety": "Safety",
     "quality": "Quality",
     "personnel": "Humanistic Care",
@@ -24,6 +25,7 @@
   "categoryFull": {
     "research": "Model Task",
     "equipment": "Equipment",
+    "tooling": "Tooling",
     "safety": "Safety",
     "quality": "Quality",
     "personnel": "Humanistic Care (Ideology, Training, etc.)",

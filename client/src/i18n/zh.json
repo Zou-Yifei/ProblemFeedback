@@ -16,6 +16,7 @@
   "category": {
     "research": "型号任务",
     "equipment": "设备",
+    "tooling": "工装",
     "safety": "安全",
     "quality": "质量",
     "personnel": "人文关怀",
@@ -24,6 +25,7 @@
   "categoryFull": {
     "research": "型号任务",
     "equipment": "设备",
+    "tooling": "工装",
     "safety": "安全",
     "quality": "质量",
     "personnel": "人文关怀（思想动态、培训等）",

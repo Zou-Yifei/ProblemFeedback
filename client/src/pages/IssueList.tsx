@@ -12,7 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { Issue, IssueCategory, IssueStatus, IssueQueryParams } from '@/types/issue';
 import type { User } from '@/types/user';
 
-const categoryOptions: IssueCategory[] = ['research', 'equipment', 'safety', 'quality', 'personnel', 'other'];
+const categoryOptions: IssueCategory[] = ['research', 'equipment', 'tooling', 'safety', 'quality', 'personnel', 'other'];
 const statusOptions: IssueStatus[] = ['pending', 'reviewing', 'confirmed'];
 
 const IssueList: React.FC = () => {
@@ -211,7 +211,7 @@ const IssueList: React.FC = () => {
   const maxCategoryValue = Math.max(...categoryChartData.map((d) => d.value), 1);
 
   const statusColors = ['#fa8c16', '#1677ff', '#52c41a'];
-  const categoryColors = ['#1677ff', '#f5222d', '#722ed1', '#52c41a', '#fa8c16', '#13c2c2'];
+  const categoryColors = ['#1677ff', '#f5222d', '#eb2f96', '#722ed1', '#52c41a', '#fa8c16', '#13c2c2'];
 
   const integerTickMethod = (min: number, max: number, _tickCount: number) => {
     const ticks: number[] = [];

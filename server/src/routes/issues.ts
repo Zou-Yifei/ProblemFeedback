@@ -6,7 +6,7 @@ import { notifyIssueCreated, notifyAssigned } from '../services/notification';
 
 const router = Router();
 
-const VALID_CATEGORIES = ['research', 'equipment', 'safety', 'quality', 'personnel', 'other'];
+const VALID_CATEGORIES = ['research', 'equipment', 'tooling', 'safety', 'quality', 'personnel', 'other'];
 const VALID_STATUSES = ['pending', 'reviewing', 'confirmed'];
 
 router.post('/', upload.array('attachments', 5), async (req: AuthRequest, res: Response) => {
@@ -176,12 +176,12 @@ router.get('/export/csv', async (req: Request, res: Response) => {
     });
 
     const zhLabels: Record<string, string> = {
-      research: '型号任务', equipment: '设备', safety: '安全',
+      research: '型号任务', equipment: '设备', tooling: '工装', safety: '安全',
       quality: '质量', personnel: '人文关怀', other: '其他',
       pending: '待处理', reviewing: '待审核', confirmed: '已完成',
     };
     const enLabels: Record<string, string> = {
-      research: 'Research', equipment: 'Equipment', safety: 'Safety',
+      research: 'Research', equipment: 'Equipment', tooling: 'Tooling', safety: 'Safety',
       quality: 'Quality', personnel: 'Personnel', other: 'Other',
       pending: 'Pending', reviewing: 'Reviewing', confirmed: 'Confirmed',
     };

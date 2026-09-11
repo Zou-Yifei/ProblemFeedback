@@ -10,7 +10,7 @@ import dayjs from 'dayjs';
 
 const { TextArea } = Input;
 
-const categoryOptions: IssueCategory[] = ['research', 'equipment', 'safety', 'quality', 'personnel', 'other'];
+const categoryOptions: IssueCategory[] = ['research', 'equipment', 'tooling', 'safety', 'quality', 'personnel', 'other'];
 
 const SubmitIssue: React.FC = () => {
   const { t } = useTranslation();
