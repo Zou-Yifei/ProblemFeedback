@@ -114,7 +114,8 @@
     "viewDetail": "查看详情",
     "description": "问题描述",
     "attachments": "附件",
-    "noAttachments": "暂无附件"
+    "noAttachments": "暂无附件",
+    "editCategory": "修改问题类型"
   },
   "activity": {
     "timeline": "任务流",

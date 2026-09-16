@@ -261,7 +261,7 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) {
@@ -274,9 +274,27 @@ router.put('/:id', async (req: Request, res: Response) => {
 
     if (title !== undefined) data.title = title;
     if (description !== undefined) data.description = description;
+    // 修改问题类型：仅提出人、领导、被指派人有权限
     if (category !== undefined) {
       if (!VALID_CATEGORIES.includes(category)) {
         res.status(400).json({ error: `Invalid category. Must be one of: ${VALID_CATEGORIES.join(', ')}` });
+        return;
+      }
+      const existing = await prisma.issue.findUnique({
+        where: { id },
+        select: { applicant: true, assignee: true },
+      });
+      if (!existing) {
+        res.status(404).json({ error: 'Issue not found' });
+        return;
+      }
+      const operator = req.user!.username;
+      const role = req.user!.role;
+      const allowed =
+        role === 'leader' || role === 'admin' ||
+        operator === existing.applicant || operator === existing.assignee;
+      if (!allowed) {
+        res.status(403).json({ error: 'No permission to change category' });
         return;
       }
       data.category = category;

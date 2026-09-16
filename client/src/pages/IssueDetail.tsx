@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Descriptions, Card, Button, Space, Select, Input, Upload, message, Spin, Popconfirm } from 'antd';
-import { ArrowLeftOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, UploadOutlined, MessageOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, UploadOutlined, MessageOutlined, EditOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { issueApi } from '@/api/request';
 import { activityApi } from '@/api/activity';
@@ -9,11 +9,13 @@ import { authApi } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
 import StatusTag from '@/components/StatusTag';
 import ActivityTimeline from '@/components/ActivityTimeline';
-import type { Issue, IssueStatus } from '@/types/issue';
+import type { Issue, IssueStatus, IssueCategory } from '@/types/issue';
 import type { Activity } from '@/types/activity';
 import type { User } from '@/types/user';
 
 const { TextArea } = Input;
+
+const categoryOptions: IssueCategory[] = ['research', 'equipment', 'tooling', 'safety', 'quality', 'personnel', 'other'];
 
 const IssueDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +39,10 @@ const IssueDetail: React.FC = () => {
   const [feedbackComment, setFeedbackComment] = useState('');
   const [remarkFiles, setRemarkFiles] = useState<File[]>([]);
   const [auditComment, setAuditComment] = useState('');
+  // 修改问题类型
+  const [editingCategory, setEditingCategory] = useState(false);
+  const [categoryValue, setCategoryValue] = useState<IssueCategory | undefined>(undefined);
+  const [savingCategory, setSavingCategory] = useState(false);
 
   const isLeader = user?.role === 'leader';
   const isAssignee = user?.username === issue?.assignee;
@@ -197,6 +203,29 @@ const IssueDetail: React.FC = () => {
     }
   };
 
+  // 修改问题类型：提出人、领导、被指派人均可操作
+  const handleCategorySave = async () => {
+    if (!id || !categoryValue) {
+      setEditingCategory(false);
+      return;
+    }
+    if (categoryValue === issue?.category) {
+      setEditingCategory(false);
+      return;
+    }
+    setSavingCategory(true);
+    try {
+      await issueApi.update(parseInt(id, 10), { category: categoryValue });
+      message.success(t('common.updateSuccess'));
+      setEditingCategory(false);
+      fetchData();
+    } catch {
+      message.error(t('common.updateError'));
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
   // 审核意见：通过时可不填，驳回时必须写明理由。
   const submitAudit = async (action: 'confirmed' | 'rejected') => {
     if (!id || submitting) return;
@@ -228,6 +257,7 @@ const IssueDetail: React.FC = () => {
   const canConfirm = isLeader && issue.status === 'reviewing';
   const canReject = isLeader && issue.status === 'reviewing';
   const canDelete = isApplicant || isLeader;
+  const canEditCategory = isApplicant || isLeader || isAssignee;
   const hasAction = canAssign || canSubmit || canConfirm || canReject;
 
   // 进展反馈：已指派、尚未办结的问题，责任人可随时反馈，领导可随时补充意见
@@ -277,7 +307,36 @@ const IssueDetail: React.FC = () => {
       <Card>
         <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small" labelStyle={{ padding: '8px 12px' }} contentStyle={{ padding: '8px 12px' }}>
           <Descriptions.Item label={t('table.title')} span={{ xs: 1, sm: 2 }}><span style={{ fontSize: 15, fontWeight: 600 }}>{issue.title}</span></Descriptions.Item>
-          <Descriptions.Item label={t('table.category')}>{t(`category.${issue.category}`)}</Descriptions.Item>
+          <Descriptions.Item label={t('table.category')}>
+            {canEditCategory && editingCategory ? (
+              <Space size={4}>
+                <Select
+                  size="small"
+                  style={{ width: 160 }}
+                  value={categoryValue}
+                  onChange={setCategoryValue}
+                  options={categoryOptions.map((c) => ({ value: c, label: t(`categoryFull.${c}`) }))}
+                />
+                <Button size="small" type="primary" loading={savingCategory} onClick={handleCategorySave}>
+                  {t('common.save')}
+                </Button>
+                <Button size="small" onClick={() => setEditingCategory(false)}>
+                  {t('common.cancel')}
+                </Button>
+              </Space>
+            ) : (
+              <Space size={6}>
+                <span>{t(`category.${issue.category}`)}</span>
+                {canEditCategory && (
+                  <EditOutlined
+                    title={t('detail.editCategory')}
+                    style={{ color: '#1677ff', cursor: 'pointer' }}
+                    onClick={() => { setCategoryValue(issue.category); setEditingCategory(true); }}
+                  />
+                )}
+              </Space>
+            )}
+          </Descriptions.Item>
           {isLeader && <Descriptions.Item label={t('table.applicant')}>{nameMap[issue.applicant] || issue.applicant}</Descriptions.Item>}
           <Descriptions.Item label={t('table.status')}><StatusTag status={issue.status as IssueStatus} assignee={issue.assignee} /></Descriptions.Item>
           <Descriptions.Item label={t('table.foundAt')}>{issue.foundAt || '-'}</Descriptions.Item>

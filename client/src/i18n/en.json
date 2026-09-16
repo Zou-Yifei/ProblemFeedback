@@ -114,7 +114,8 @@
     "viewDetail": "View Detail",
     "description": "Description",
     "attachments": "Attachments",
-    "noAttachments": "No attachments"
+    "noAttachments": "No attachments",
+    "editCategory": "Edit category"
   },
   "activity": {
     "timeline": "Timeline",
