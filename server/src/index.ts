@@ -4,6 +4,7 @@ import path from 'path';
 import multer from 'multer';
 import issuesRouter from './routes/issues';
 import authRouter from './routes/auth';
+import localAuthRouter from './routes/localAuth';
 import activitiesRouter from './routes/activities';
 import { authMiddleware } from './middleware/auth';
 import prisma from './db';
@@ -21,6 +22,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use('/api/auth', authRouter);
+
+app.use('/api/local/auth', localAuthRouter);
 
 app.use('/api/issues', authMiddleware, issuesRouter);
 app.use('/api/activities', authMiddleware, activitiesRouter);
