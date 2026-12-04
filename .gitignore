@@ -9,6 +9,7 @@ uploads/
 .vscode/
 server/run.log
 server/run.err
+*.log
 
 # 归档与镜像产物：绝不入库
 # 历史教训：一个 588MB 的发布 zip 曾被误提交，.git 因此膨胀到 803MB
