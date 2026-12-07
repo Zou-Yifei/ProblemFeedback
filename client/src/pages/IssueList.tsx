@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Table, Select, Tag, Space, Input, Button, Row, Col, Card, message } from 'antd';
-import { SearchOutlined, ReloadOutlined, DownloadOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, DownloadOutlined, AppstoreOutlined, ClockCircleOutlined, AuditOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { Column } from '@ant-design/plots';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -118,6 +118,13 @@ const IssueList: React.FC = () => {
       setExporting(false);
     }
   };
+
+  const stats = useMemo(() => {
+    const pending = allIssues.filter((i) => i.status === 'pending').length;
+    const reviewing = allIssues.filter((i) => i.status === 'reviewing').length;
+    const confirmed = allIssues.filter((i) => i.status === 'confirmed').length;
+    return { total: allIssues.length, pending, reviewing, confirmed };
+  }, [allIssues]);
 
   const statusChartData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -245,11 +252,37 @@ const IssueList: React.FC = () => {
     animate: { enter: { type: 'fadeIn' } },
   });
 
+  const kpiCards = [
+    { label: t('filter.all'), value: stats.total, icon: <AppstoreOutlined />, color: '#18181b' },
+    { label: t('tasks.pendingCount'), value: stats.pending, icon: <ClockCircleOutlined />, color: '#ea580c' },
+    { label: t('tasks.reviewingCount'), value: stats.reviewing, icon: <AuditOutlined />, color: '#2563eb' },
+    { label: t('tasks.confirmedCount'), value: stats.confirmed, icon: <CheckCircleOutlined />, color: '#16a34a' },
+  ];
+
   return (
     <div>
-      <h2>{t('nav.list')}</h2>
+      <h2 style={{ marginBottom: 20 }}>{t('nav.list')}</h2>
 
-      <Space style={{ marginBottom: 16 }} wrap size="small">
+      <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+        {kpiCards.map((k) => (
+          <Col key={k.label} xs={12} sm={12} md={6}>
+            <Card style={{ boxShadow: 'none' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 13, color: '#71717a' }}>{k.label}</div>
+                  <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2, marginTop: 4 }}>{k.value}</div>
+                </div>
+                <div style={{ width: 40, height: 40, borderRadius: 8, background: `${k.color}1a`, color: k.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+                  {k.icon}
+                </div>
+              </div>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      <Card style={{ marginBottom: 16 }}>
+      <Space wrap size="small">
         <Input
           prefix={<SearchOutlined />}
           placeholder={t('filter.searchPlaceholder')}
@@ -289,7 +322,9 @@ const IssueList: React.FC = () => {
           {t('filter.export')}
         </Button>
       </Space>
+      </Card>
 
+      <Card style={{ boxShadow: 'none' }}>
       <Table
         rowKey="id"
         columns={isMobile ? mobileColumns : desktopColumns}
@@ -313,6 +348,7 @@ const IssueList: React.FC = () => {
         }}
         size={isMobile ? 'small' : undefined}
       />
+      </Card>
 
       {allIssues.length > 0 && (
         <Row gutter={[16, 16]} style={{ marginTop: 16 }}>

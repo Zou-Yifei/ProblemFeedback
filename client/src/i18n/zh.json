@@ -121,6 +121,7 @@
     "timeline": "任务流",
     "actions": "操作",
     "issueProcess": "最终处理结果",
+    "processSubmit": "提交处理措施",
     "assignTitle": "指派对象",
     "reviewTitle": "审核",
     "created": "{{operator}} 提交了问题",
@@ -162,6 +163,8 @@
       "created": "已提交",
       "assigned": "已指派",
       "processed": "已处理",
+      "processing": "处理中",
+      "reviewing": "待审核",
       "confirmed": "已完成"
     }
   },

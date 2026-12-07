@@ -7,6 +7,7 @@ import enUS from 'antd/locale/en_US';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 import './i18n';
+import './index.css';
 import App from './App';
 
 const savedLang = localStorage.getItem('language') || 'zh';

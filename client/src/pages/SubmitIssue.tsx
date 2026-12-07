@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Input, Select, DatePicker, Upload, Button, message } from 'antd';
+import { Form, Input, Select, DatePicker, Upload, Button, message, Card } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -45,7 +45,8 @@ const SubmitIssue: React.FC = () => {
 
   return (
     <div style={{ maxWidth: 720, margin: '0 auto' }}>
-      <h2>{t('nav.submit')}</h2>
+      <h2 style={{ marginBottom: 20 }}>{t('nav.submit')}</h2>
+      <Card style={{ boxShadow: 'none' }}>
       <Form
         form={form}
         layout="vertical"
@@ -105,6 +106,7 @@ const SubmitIssue: React.FC = () => {
           </Button>
         </Form.Item>
       </Form>
+      </Card>
     </div>
   );
 };

@@ -121,6 +121,7 @@
     "timeline": "Timeline",
     "actions": "Actions",
     "issueProcess": "Final Result",
+    "processSubmit": "Submit Resolution",
     "assignTitle": "Assign To",
     "reviewTitle": "Review",
     "created": "{{operator}} submitted the issue",
@@ -162,6 +163,8 @@
       "created": "Submitted",
       "assigned": "Assigned",
       "processed": "Processed",
+      "processing": "In Progress",
+      "reviewing": "Reviewing",
       "confirmed": "Completed"
     }
   },

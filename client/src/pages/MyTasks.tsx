@@ -247,53 +247,39 @@ const MyTasks: React.FC = () => {
 
   const cardStyle = (status: StatusFilterKey): React.CSSProperties => ({
     cursor: 'pointer',
-    border: statusFilter === status ? '2px solid #1677ff' : '1px solid #f0f0f0',
-    transition: 'all 0.3s',
+    border: statusFilter === status ? '1px solid #18181b' : '1px solid #e4e4e7',
+    boxShadow: 'none',
+    transition: 'all 0.2s',
   });
 
+  const kpiItem = (label: string, value: number, icon: React.ReactNode, color: string, status: StatusFilterKey) => (
+    <Col xs={12} sm={12} md={6}>
+      <Card style={cardStyle(status)} onClick={() => handleStatusClick(status)}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ fontSize: 13, color: '#71717a' }}>{label}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2, marginTop: 4 }}>{value}</div>
+          </div>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: `${color}1a`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+            {icon}
+          </div>
+        </div>
+      </Card>
+    </Col>
+  );
+
   const renderLeaderCards = () => (
-    <Row gutter={[8, 8]} style={{ marginBottom: 24 }}>
-      <Col xs={8} sm={8}>
-        <Card hoverable style={cardStyle('unassigned')} bodyStyle={{ padding: '12px 8px' }} onClick={() => handleStatusClick('unassigned')}>
-          <div style={{ textAlign: 'center' }}>
-            <TeamOutlined style={{ fontSize: 20, color: '#722ed1', marginBottom: 4 }} />
-            <div style={{ fontSize: 24, fontWeight: 'bold', color: '#722ed1' }}>{stats.unassigned}</div>
-            <div style={{ fontSize: 12 }}>{t('tasks.unassignedCount')}</div>
-          </div>
-        </Card>
-      </Col>
-      <Col xs={8} sm={8}>
-        <Card hoverable style={cardStyle('pending')} bodyStyle={{ padding: '12px 8px' }} onClick={() => handleStatusClick('pending')}>
-          <div style={{ textAlign: 'center' }}>
-            <ClockCircleOutlined style={{ fontSize: 20, color: '#fa8c16', marginBottom: 4 }} />
-            <div style={{ fontSize: 24, fontWeight: 'bold', color: '#fa8c16' }}>{stats.pending}</div>
-            <div style={{ fontSize: 12 }}>{t('tasks.pendingCount')}</div>
-          </div>
-        </Card>
-      </Col>
-      <Col xs={8} sm={8}>
-        <Card hoverable style={cardStyle('reviewing')} bodyStyle={{ padding: '12px 8px' }} onClick={() => handleStatusClick('reviewing')}>
-          <div style={{ textAlign: 'center' }}>
-            <AuditOutlined style={{ fontSize: 20, color: '#1677ff', marginBottom: 4 }} />
-            <div style={{ fontSize: 24, fontWeight: 'bold', color: '#1677ff' }}>{stats.reviewing}</div>
-            <div style={{ fontSize: 12 }}>{t('tasks.reviewingCount')}</div>
-          </div>
-        </Card>
-      </Col>
+    <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+      {kpiItem(t('tasks.unassignedCount'), stats.unassigned, <TeamOutlined />, '#7e22ce', 'unassigned')}
+      {kpiItem(t('tasks.pendingCount'), stats.pending, <ClockCircleOutlined />, '#ea580c', 'pending')}
+      {kpiItem(t('tasks.reviewingCount'), stats.reviewing, <AuditOutlined />, '#2563eb', 'reviewing')}
+      {kpiItem(t('tasks.confirmedCount'), stats.confirmed, <CheckCircleOutlined />, '#16a34a', 'confirmed')}
     </Row>
   );
 
   const renderEmployeeCards = () => (
-    <Row justify="center" style={{ marginBottom: 24 }}>
-      <Col xs={24} sm={8}>
-        <Card hoverable style={{ ...cardStyle('pending'), minWidth: 200 }} bodyStyle={{ padding: '10px 8px' }} onClick={() => handleStatusClick('pending')}>
-          <div style={{ textAlign: 'center' }}>
-            <ClockCircleOutlined style={{ fontSize: 22, color: '#fa8c16', marginBottom: 4 }} />
-            <div style={{ fontSize: 26, fontWeight: 'bold', color: '#fa8c16' }}>{stats.pending}</div>
-            <div style={{ fontSize: 13 }}>{t('tasks.pendingCount')}</div>
-          </div>
-        </Card>
-      </Col>
+    <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+      {kpiItem(t('tasks.pendingCount'), stats.pending, <ClockCircleOutlined />, '#ea580c', 'pending')}
     </Row>
   );
 

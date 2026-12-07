@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Input, Button, Card, Typography } from 'antd';
+import { Input, Button, Typography } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { setAuthToken, storage } from '@/api/request';
 import api from '@/api/request';
 
 const LOCAL_ACCOUNTS = [
   { label: '管理员', username: 'admin', password: 'z111a=z111a' },
-  { label: '部门领导', username: 'leader', password: 'leader123' },
-  { label: '员工', username: 'user', password: 'user123' },
+  { label: '组长-甲', username: 'leader', password: 'leader123' },
+  { label: '组长-乙', username: 'leader2', password: 'leader123' },
+  { label: '员工-甲', username: 'user', password: 'user123' },
+  { label: '员工-乙', username: 'user2', password: 'user123' },
 ];
 
 const LocalLogin: React.FC = () => {
@@ -43,57 +45,79 @@ const LocalLogin: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: 400, margin: '80px auto', padding: '0 16px' }}>
-      <Card>
-        <h2 style={{ textAlign: 'center', marginBottom: 24 }}>用户登录</h2>
-        <div style={{ marginBottom: 16 }}>
-          <Input
-            prefix={<UserOutlined />}
-            placeholder="用户名"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            size="large"
-          />
+    <div className="auth-split">
+      <div className="auth-brand">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="auth-logo">回</div>
+          <span style={{ fontSize: 20, fontWeight: 600 }}>试验回声台</span>
         </div>
-        <div style={{ marginBottom: 16 }}>
-          <Input.Password
-            prefix={<LockOutlined />}
-            placeholder="密码"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onPressEnter={handleLogin}
-            autoComplete="current-password"
-            size="large"
-          />
-        </div>
-        {error && (
-          <div style={{ color: '#ff4d4f', fontSize: 13, marginBottom: 12 }}>
-            {error}
+        <h1 style={{ fontSize: 32, fontWeight: 700, margin: '48px 0 16px', lineHeight: 1.3 }}>
+          问题反馈与处理平台
+        </h1>
+        <p style={{ color: '#a1a1aa', fontSize: 15, lineHeight: 1.7, maxWidth: 380 }}>
+          提出问题、跟进处理、协同解决，让每一条反馈都有回应。
+        </p>
+      </div>
+
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div style={{ width: '100%', maxWidth: 360 }}>
+          <h2 style={{ fontSize: 24, fontWeight: 600, margin: '0 0 8px' }}>本地预览登录</h2>
+          <p style={{ color: '#71717a', fontSize: 14, margin: '0 0 32px' }}>请输入本地测试账号信息</p>
+
+          <div style={{ marginBottom: 20 }}>
+            <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 8 }}>用户名</label>
+            <Input
+              prefix={<UserOutlined style={{ color: '#a1a1aa' }} />}
+              placeholder="用户名"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              size="large"
+            />
           </div>
-        )}
-        <Button
-          type="primary"
-          onClick={handleLogin}
-          loading={loading}
-          block
-          style={{ height: 44, fontSize: 16 }}
-        >
-          登录
-        </Button>
-        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            本地预览账号（点击自动填充）：
-          </Typography.Text>
-          <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {LOCAL_ACCOUNTS.map((a) => (
-              <Button key={a.username} size="small" onClick={() => fill(a.username, a.password)}>
-                {a.label}
-              </Button>
-            ))}
+
+          <div style={{ marginBottom: 24 }}>
+            <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 8 }}>密码</label>
+            <Input.Password
+              prefix={<LockOutlined style={{ color: '#a1a1aa' }} />}
+              placeholder="密码"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onPressEnter={handleLogin}
+              autoComplete="current-password"
+              size="large"
+            />
+          </div>
+
+          {error && (
+            <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 16 }}>{error}</div>
+          )}
+
+          <Button
+            type="primary"
+            onClick={handleLogin}
+            loading={loading}
+            block
+            size="large"
+            style={{ height: 44, fontSize: 15 }}
+          >
+            登录
+          </Button>
+
+          <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid #e4e4e7' }}>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+              本地测试账号（点击自动填充）：
+            </Typography.Text>
+            <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {LOCAL_ACCOUNTS.map((a) => (
+                <Button key={a.username} size="small" onClick={() => fill(a.username, a.password)}>
+                  {a.label}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
-      </Card>
+      </div>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Table, Select, Button, Modal, Form, Input, message, Popconfirm, Tag, Space } from 'antd';
+import { Table, Select, Button, Modal, Form, Input, message, Popconfirm, Space, Card } from 'antd';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { authApi } from '@/api/auth';
@@ -70,10 +70,19 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const roleColor: Record<string, string> = {
-    admin: 'red',
-    leader: 'blue',
-    employee: 'green',
+  const roleBadgeStyle: Record<string, { background: string; color: string }> = {
+    admin: { background: '#fef2f2', color: '#dc2626' },
+    leader: { background: '#eff6ff', color: '#2563eb' },
+    employee: { background: '#f0fdf4', color: '#16a34a' },
+  };
+
+  const roleBadge = (role: string) => {
+    const s = roleBadgeStyle[role] || roleBadgeStyle.employee;
+    return (
+      <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 500, lineHeight: 1, padding: '5px 10px', borderRadius: 9999, whiteSpace: 'nowrap', ...s }}>
+        {t(`role.${role}`)}
+      </span>
+    );
   };
 
   const columns = [
@@ -86,15 +95,15 @@ const UserManagement: React.FC = () => {
       width: 200,
       render: (role: UserRole, record: User) => (
         record.id === currentUser?.id || role === 'admin' ? (
-          <Tag color={roleColor[role]}>{t(`role.${role}`)}</Tag>
+          roleBadge(role)
         ) : (
           <Select
             value={role}
             style={{ width: 130 }}
             onChange={(v) => handleRoleChange(record.id, v)}
           >
-            <Select.Option value="leader"><Tag color="blue">{t('role.leader')}</Tag></Select.Option>
-            <Select.Option value="employee"><Tag color="green">{t('role.employee')}</Tag></Select.Option>
+            <Select.Option value="leader">{t('role.leader')}</Select.Option>
+            <Select.Option value="employee">{t('role.employee')}</Select.Option>
           </Select>
         )
       ),
@@ -134,6 +143,7 @@ const UserManagement: React.FC = () => {
         </Button>
       </div>
 
+      <Card style={{ boxShadow: 'none' }}>
       <Table
         rowKey="id"
         columns={columns}
@@ -142,6 +152,7 @@ const UserManagement: React.FC = () => {
         pagination={false}
         scroll={{ x: 600 }}
       />
+      </Card>
 
       <Modal
         title={t('userManagement.createUser')}

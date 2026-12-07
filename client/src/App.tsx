@@ -50,8 +50,60 @@ const App: React.FC = () => (
   <ConfigProvider
     theme={{
       token: {
-        colorPrimary: '#1677ff',
-        borderRadius: 6,
+        colorPrimary: '#18181b',
+        colorInfo: '#18181b',
+        colorTextBase: '#18181b',
+        colorText: '#18181b',
+        colorTextSecondary: '#71717a',
+        colorTextTertiary: '#a1a1aa',
+        colorBgBase: '#ffffff',
+        colorBgContainer: '#ffffff',
+        colorBgLayout: '#fafafa',
+        colorBorder: '#e4e4e7',
+        colorBorderSecondary: '#f4f4f5',
+        borderRadius: 8,
+        controlHeight: 36,
+        fontSize: 14,
+        colorLink: '#18181b',
+        lineWidth: 1,
+        boxShadow: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        boxShadowSecondary: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+      },
+      components: {
+        Layout: {
+          bodyBg: '#fafafa',
+          headerBg: '#ffffff',
+          siderBg: '#ffffff',
+        },
+        Menu: {
+          itemBg: 'transparent',
+          itemSelectedBg: '#f4f4f5',
+          itemSelectedColor: '#18181b',
+          itemBorderRadius: 6,
+          activeBarBorderWidth: 0,
+        },
+        Card: {
+          boxShadow: 'none',
+        },
+        Button: {
+          defaultShadow: 'none',
+          primaryShadow: 'none',
+        },
+        Modal: {
+          boxShadow: 'none',
+        },
+        Table: {
+          headerBg: '#fafafa',
+          headerColor: '#71717a',
+          headerSplitColor: 'transparent',
+          borderColor: '#e4e4e7',
+        },
+        Input: {
+          activeShadow: 'none',
+        },
+        Select: {
+          activeBorderColor: '#18181b',
+        },
       },
     }}
   >

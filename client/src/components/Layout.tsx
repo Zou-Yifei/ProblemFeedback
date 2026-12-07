@@ -50,7 +50,7 @@ const Layout: React.FC = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/local-login');
   };
 
   const roleLabel = isAdmin ? t('role.admin') : isLeader ? t('role.leader') : t('role.employee');
@@ -68,8 +68,6 @@ const Layout: React.FC = () => {
 
   if (location.pathname.startsWith('/issue/')) {
     breadcrumbItems.push({ title: <span>{t('nav.list')}</span> });
-    // 显示列表里那一行的序号（1、2、3…），不是数据库 id。
-    // 序号由列表点击时通过路由 state 带过来；直接输 URL 进来时没有，那就只显示到「问题列表」。
     const seq = (location.state as { seq?: number } | null)?.seq;
     if (seq) breadcrumbItems.push({ title: <span>{seq}</span> });
   } else if (breadcrumbMap[location.pathname]) {
@@ -79,7 +77,7 @@ const Layout: React.FC = () => {
   if (isMobile) {
     return (
       <AntLayout style={{ minHeight: '100vh' }}>
-        <Header style={{ background: '#fff', padding: '0 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 48, lineHeight: '48px' }}>
+        <Header style={{ background: '#fff', padding: '0 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 48, lineHeight: '48px', borderBottom: '1px solid #e4e4e7' }}>
           <span style={{ fontSize: 14, fontWeight: 'bold' }}>{t('app.title')}</span>
           <Space size={4}>
             <Dropdown
@@ -124,7 +122,7 @@ const Layout: React.FC = () => {
             zIndex: 1000,
             display: 'flex',
             justifyContent: 'space-around',
-            borderTop: '1px solid #f0f0f0',
+            borderTop: '1px solid #e4e4e7',
             background: '#fff',
             padding: '4px 0',
           }}
@@ -135,20 +133,38 @@ const Layout: React.FC = () => {
 
   return (
     <AntLayout style={{ minHeight: '100vh' }}>
-      <Sider width={200} theme="dark" collapsible collapsed={collapsed} trigger={null}>
-        <div style={{ height: 32, margin: 16, color: '#fff', fontSize: collapsed ? 14 : 18, fontWeight: 'bold', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden' }}>
-          {collapsed ? '💬' : t('app.title')}
+      <Sider width={240} theme="light" collapsible collapsed={collapsed} trigger={null} style={{ borderRight: '1px solid #e4e4e7', background: '#fff' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px', height: 64, borderBottom: '1px solid #f4f4f5', flexShrink: 0, justifyContent: collapsed ? 'center' : 'flex-start' }}>
+            <div style={{ width: 32, height: 32, borderRadius: 8, background: '#18181b', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 16, flexShrink: 0 }}>回</div>
+            {!collapsed && <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{t('app.title')}</span>}
+          </div>
+
+          <Menu
+            theme="light"
+            mode="inline"
+            selectedKeys={[location.pathname]}
+            items={menuItems}
+            onClick={({ key }) => navigate(key)}
+            style={{ flex: 1, borderRight: 'none', padding: '8px' }}
+          />
+
+          <div style={{ padding: '12px 16px', borderTop: '1px solid #f4f4f5', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, justifyContent: collapsed ? 'center' : 'flex-start' }}>
+            <Avatar size={32} icon={<UserOutlined />} style={{ flexShrink: 0, background: '#f4f4f5', color: '#18181b' }} />
+            {!collapsed && (
+              <>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.username}</div>
+                  <div style={{ fontSize: 11, color: '#a1a1aa' }}>{roleLabel}</div>
+                </div>
+                <Button type="text" size="small" icon={<LogoutOutlined />} onClick={handleLogout} />
+              </>
+            )}
+          </div>
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[location.pathname]}
-          items={menuItems}
-          onClick={({ key }) => navigate(key)}
-        />
       </Sider>
       <AntLayout>
-        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e4e4e7' }}>
           <Space>
             <Button
               type="text"
@@ -171,11 +187,6 @@ const Layout: React.FC = () => {
                 {i18n.language === 'zh' ? '中文' : 'English'}
               </Button>
             </Dropdown>
-            <Space>
-              <Avatar size="small" icon={<UserOutlined />} />
-              <span>{user?.username}</span>
-              <span style={{ color: '#999', fontSize: 12 }}>({roleLabel})</span>
-            </Space>
             <Button icon={<LogoutOutlined />} size="small" onClick={handleLogout}>
               {t('login.logout')}
             </Button>

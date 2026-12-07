@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Descriptions, Card, Button, Space, Select, Input, Upload, message, Spin, Popconfirm } from 'antd';
+import { Card, Button, Space, Select, Input, Upload, message, Spin, Popconfirm, Descriptions } from 'antd';
 import { ArrowLeftOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, UploadOutlined, MessageOutlined, EditOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { issueApi } from '@/api/request';
@@ -270,15 +270,15 @@ const IssueDetail: React.FC = () => {
   // 已指派的问题就该显示这块，哪怕还没人写过 —— 空着本身也是信息
   const showProgressCard = !!issue.assignee && (canProgress || canRemark || !!progressText);
 
-  const processedActivities = activities.filter((a) => a.action === 'processed');
-  const latestProcess = processedActivities.length > 0 ? processedActivities[processedActivities.length - 1] : null;
-
   const getProcessCardTitle = () => {
     if (canAssign) return t('activity.assignTitle');
-    if (canSubmit) return t('activity.issueProcess');
+    if (canSubmit) return t('activity.processSubmit');
     if (canConfirm || canReject) return t('activity.reviewTitle');
     return t('activity.issueProcess');
   };
+
+  const processedActivities = activities.filter((a) => a.action === 'processed');
+  const latestProcess = processedActivities.length > 0 ? processedActivities[processedActivities.length - 1] : null;
 
   const renderProcessContent = () => {
     if (latestProcess) {
@@ -286,7 +286,7 @@ const IssueDetail: React.FC = () => {
         <div>
           {latestProcess.comment && <div style={{ whiteSpace: 'pre-wrap', marginBottom: 8 }}>{latestProcess.comment}</div>}
           {latestProcess.attachments && latestProcess.attachments.length > 0 && (
-            <Space>
+            <Space wrap>
               {latestProcess.attachments.map((name) => (
                 <a key={name} href={`/pf/api/uploads/${name}`} download={name} target="_blank" rel="noopener noreferrer">📎 {name}</a>
               ))}
@@ -304,9 +304,11 @@ const IssueDetail: React.FC = () => {
         {t('common.back')}
       </Button>
 
-      <Card>
+      <Card style={{ boxShadow: 'none' }}>
         <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small" labelStyle={{ padding: '8px 12px' }} contentStyle={{ padding: '8px 12px' }}>
-          <Descriptions.Item label={t('table.title')} span={{ xs: 1, sm: 2 }}><span style={{ fontSize: 15, fontWeight: 600 }}>{issue.title}</span></Descriptions.Item>
+          <Descriptions.Item label={t('table.title')} span={{ xs: 1, sm: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>{issue.title}</span>
+          </Descriptions.Item>
           <Descriptions.Item label={t('table.category')}>
             {canEditCategory && editingCategory ? (
               <Space size={4}>
@@ -343,125 +345,41 @@ const IssueDetail: React.FC = () => {
           <Descriptions.Item label={t('table.location')}>{issue.location || '-'}</Descriptions.Item>
           <Descriptions.Item label={t('table.assignee')}>{issue.assignee ? (nameMap[issue.assignee] || issue.assignee) : '-'}</Descriptions.Item>
           <Descriptions.Item label={t('table.createdAt')}>{new Date(issue.createdAt).toLocaleString()}</Descriptions.Item>
-          <Descriptions.Item label={t('detail.description')} span={{ xs: 1, sm: 2 }}>
-            <div style={{ whiteSpace: 'pre-wrap' }}>{issue.description}</div>
+        </Descriptions>
+
+        <div style={{ marginTop: 20 }}>
+          <div style={{ paddingBottom: 16, borderBottom: '1px solid #f4f4f5' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#52525b', marginBottom: 8 }}>{t('detail.description')}</div>
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{issue.description}</div>
             {issue.attachments.length > 0 && (
               <div style={{ marginTop: 8 }}>
-                <strong>{t('detail.attachments')}：</strong>
-                <Space style={{ marginLeft: 8 }}>
-{issue.attachments.map((name) => (
+                <Space size={8} wrap>
+                  {issue.attachments.map((name) => (
                     <a key={name} href={`/pf/api/uploads/${name}`} download={name} target="_blank" rel="noopener noreferrer">📎 {name}</a>
                   ))}
                 </Space>
               </div>
             )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('table.progressUpdates')} span={{ xs: 1, sm: 2 }}>
+          </div>
+
+          <div style={{ padding: '16px 0', borderBottom: '1px solid #f4f4f5' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#52525b', marginBottom: 8 }}>{t('table.progressUpdates')}</div>
             {progressText ? (
-              <div style={{ whiteSpace: 'pre-wrap', maxHeight: 180, overflowY: 'auto', lineHeight: 1.9 }}>
-                {progressText}
-              </div>
+              <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9 }}>{progressText}</div>
             ) : (
               <span style={{ color: '#bfbfbf' }}>{t('activity.progressEmpty')}</span>
             )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('activity.commentLabel')} span={{ xs: 1, sm: 2 }}>
+          </div>
+
+          <div style={{ paddingTop: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#52525b', marginBottom: 8 }}>{t('activity.commentLabel')}</div>
             {renderProcessContent()}
-          </Descriptions.Item>
-        </Descriptions>
+          </div>
+        </div>
       </Card>
 
-      {showProgressCard && (
-        <Card title={t('activity.progressTitle')} style={{ marginTop: 16 }}>
-          {canProgress ? (
-            <div>
-              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
-                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
-                {t('activity.progressCommentLabel')}
-              </div>
-              <TextArea
-                rows={6}
-                value={progressDraft}
-                onChange={(e) => {
-                  progressDirtyRef.current = true;
-                  setProgressDraft(e.target.value);
-                }}
-                placeholder={t('activity.progressCommentPlaceholder')}
-                maxLength={4000}
-                showCount
-                style={{ backgroundColor: '#fafafa' }}
-              />
-              <div style={{ marginTop: 8 }}>
-                <Upload
-                  beforeUpload={(file) => { setFeedbackFiles((prev) => [...prev, file]); return false; }}
-                  onRemove={(file) => { const idx = parseInt(file.uid, 10); setFeedbackFiles((prev) => prev.filter((_, i) => i !== idx)); }}
-                  fileList={feedbackFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
-                >
-                  <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
-                </Upload>
-              </div>
-              <Button
-                type="primary"
-                style={{ marginTop: 12 }}
-                loading={submitting}
-                disabled={!progressDraft.trim() || progressDraft.trim() === progressText.trim()}
-                onClick={handleProgressSubmit}
-              >
-                {t('activity.submitBtn')}
-              </Button>
-            </div>
-          ) : (
-            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, color: progressText ? undefined : '#bfbfbf' }}>
-              {progressText || t('activity.progressEmpty')}
-            </div>
-          )}
-
-          {canRemark && (
-            <div style={{ marginTop: canProgress ? 20 : 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
-              {feedbackAction !== 'remark' ? (
-                <Button icon={<MessageOutlined />} onClick={() => setFeedbackAction('remark')}>
-                  {t('activity.remarkBtn')}
-                </Button>
-              ) : (
-                <div>
-                  <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
-                    <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
-                    {t('activity.remarkCommentLabel')}
-                  </div>
-                  <TextArea
-                    rows={3}
-                    value={feedbackComment}
-                    onChange={(e) => setFeedbackComment(e.target.value)}
-                    placeholder={t('activity.remarkCommentPlaceholder')}
-                    maxLength={500}
-                    showCount
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <Upload
-                      beforeUpload={(file) => { setRemarkFiles((prev) => [...prev, file]); return false; }}
-                      onRemove={(file) => { const idx = parseInt(file.uid, 10); setRemarkFiles((prev) => prev.filter((_, i) => i !== idx)); }}
-                      fileList={remarkFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
-                    >
-                      <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
-                    </Upload>
-                  </div>
-                  <Space style={{ marginTop: 12 }}>
-                    <Button type="primary" loading={submitting} disabled={!feedbackComment.trim()} onClick={handleRemarkSubmit}>
-                      {t('activity.submitBtn')}
-                    </Button>
-                    <Button onClick={() => { setFeedbackAction(null); setFeedbackComment(''); setRemarkFiles([]); }}>
-                      {t('common.cancel')}
-                    </Button>
-                  </Space>
-                </div>
-              )}
-            </div>
-          )}
-        </Card>
-      )}
-
       {hasAction && (
-        <Card title={getProcessCardTitle()} style={{ marginTop: 16 }}>
+        <Card title={getProcessCardTitle()} style={{ marginTop: 16, boxShadow: 'none' }}>
           {canAssign && (
             <div>
               <Select
@@ -565,30 +483,97 @@ const IssueDetail: React.FC = () => {
         </Card>
       )}
 
-      <Card title={t('activity.timeline')} style={{ marginTop: 16 }}>
-        <ActivityTimeline activities={activities} />
-        {activities.length > 0 && (
-          <div style={{ marginTop: 16 }}>
-            {activities.map((act) => (
-              <div key={act.id} style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
-                <Space>
-                  <span style={{ color: '#999', fontSize: 12 }}>{new Date(act.createdAt).toLocaleString()}</span>
-                  <span>{act.action === 'created' && !isLeader ? t('activity.created_anonymous') : t(`activity.${act.action}`, { operator: nameMap[act.operator] || act.operator })}</span>
-                </Space>
-                {act.comment && <div style={{ marginLeft: 24, color: '#666', fontSize: 13 }}>{act.comment}</div>}
-                {act.attachments && act.attachments.length > 0 && (
-                  <div style={{ marginLeft: 24, marginTop: 4 }}>
-                    <Space size={4}>
-                      {act.attachments.map((name) => (
-                        <a key={name} href={`/pf/api/uploads/${name}`} download={name} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>📎 {name}</a>
-                      ))}
-                    </Space>
-                  </div>
-                )}
+      {showProgressCard && (
+        <Card title={t('activity.progressTitle')} style={{ marginTop: 16, boxShadow: 'none' }}>
+          {canProgress ? (
+            <div>
+              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
+                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
+                {t('activity.progressCommentLabel')}
               </div>
-            ))}
-          </div>
-        )}
+              <TextArea
+                rows={6}
+                value={progressDraft}
+                onChange={(e) => {
+                  progressDirtyRef.current = true;
+                  setProgressDraft(e.target.value);
+                }}
+                placeholder={t('activity.progressCommentPlaceholder')}
+                maxLength={4000}
+                showCount
+                style={{ backgroundColor: '#fafafa' }}
+              />
+              <div style={{ marginTop: 8 }}>
+                <Upload
+                  beforeUpload={(file) => { setFeedbackFiles((prev) => [...prev, file]); return false; }}
+                  onRemove={(file) => { const idx = parseInt(file.uid, 10); setFeedbackFiles((prev) => prev.filter((_, i) => i !== idx)); }}
+                  fileList={feedbackFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
+                >
+                  <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
+                </Upload>
+              </div>
+              <Button
+                type="primary"
+                style={{ marginTop: 12 }}
+                loading={submitting}
+                disabled={!progressDraft.trim() || progressDraft.trim() === progressText.trim()}
+                onClick={handleProgressSubmit}
+              >
+                {t('activity.submitBtn')}
+              </Button>
+            </div>
+          ) : (
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, color: progressText ? undefined : '#bfbfbf' }}>
+              {progressText || t('activity.progressEmpty')}
+            </div>
+          )}
+
+          {canRemark && (
+            <div style={{ marginTop: canProgress ? 20 : 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
+              {feedbackAction !== 'remark' ? (
+                <Button icon={<MessageOutlined />} onClick={() => setFeedbackAction('remark')}>
+                  {t('activity.remarkBtn')}
+                </Button>
+              ) : (
+                <div>
+                  <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
+                    <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
+                    {t('activity.remarkCommentLabel')}
+                  </div>
+                  <TextArea
+                    rows={3}
+                    value={feedbackComment}
+                    onChange={(e) => setFeedbackComment(e.target.value)}
+                    placeholder={t('activity.remarkCommentPlaceholder')}
+                    maxLength={500}
+                    showCount
+                  />
+                  <div style={{ marginTop: 8 }}>
+                    <Upload
+                      beforeUpload={(file) => { setRemarkFiles((prev) => [...prev, file]); return false; }}
+                      onRemove={(file) => { const idx = parseInt(file.uid, 10); setRemarkFiles((prev) => prev.filter((_, i) => i !== idx)); }}
+                      fileList={remarkFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
+                    >
+                      <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
+                    </Upload>
+                  </div>
+                  <Space style={{ marginTop: 12 }}>
+                    <Button type="primary" loading={submitting} disabled={!feedbackComment.trim()} onClick={handleRemarkSubmit}>
+                      {t('activity.submitBtn')}
+                    </Button>
+                    <Button onClick={() => { setFeedbackAction(null); setFeedbackComment(''); setRemarkFiles([]); }}>
+                      {t('common.cancel')}
+                    </Button>
+                  </Space>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      <Card title={t('activity.timeline')} style={{ marginTop: 16, boxShadow: 'none' }}>
+        <ActivityTimeline activities={activities} status={issue.status as IssueStatus} nameMap={nameMap} />
       </Card>
 
       {canDelete && (
