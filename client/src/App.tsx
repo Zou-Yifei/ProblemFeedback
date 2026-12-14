@@ -13,7 +13,7 @@ import UserManagement from '@/pages/UserManagement';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/local-login" replace />;
   return <>{children}</>;
 };
 

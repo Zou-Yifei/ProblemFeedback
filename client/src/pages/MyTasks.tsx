@@ -252,8 +252,8 @@ const MyTasks: React.FC = () => {
     transition: 'all 0.2s',
   });
 
-  const kpiItem = (label: string, value: number, icon: React.ReactNode, color: string, status: StatusFilterKey) => (
-    <Col xs={12} sm={12} md={6}>
+  const kpiItem = (label: string, value: number, icon: React.ReactNode, color: string, status: StatusFilterKey, colProps?: { xs?: number; sm?: number; md?: number }) => (
+    <Col xs={colProps?.xs ?? 12} sm={colProps?.sm ?? 12} md={colProps?.md ?? 6}>
       <Card style={cardStyle(status)} onClick={() => handleStatusClick(status)}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
@@ -278,8 +278,8 @@ const MyTasks: React.FC = () => {
   );
 
   const renderEmployeeCards = () => (
-    <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-      {kpiItem(t('tasks.pendingCount'), stats.pending, <ClockCircleOutlined />, '#ea580c', 'pending')}
+    <Row gutter={[16, 16]} justify="center" style={{ marginBottom: 20 }}>
+      {kpiItem(t('tasks.pendingCount'), stats.pending, <ClockCircleOutlined />, '#ea580c', 'pending', { xs: 24, sm: 12, md: 8 })}
     </Row>
   );
 

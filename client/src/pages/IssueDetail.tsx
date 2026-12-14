@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Button, Space, Select, Input, Upload, message, Spin, Popconfirm, Descriptions } from 'antd';
 import { ArrowLeftOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, UploadOutlined, MessageOutlined, EditOutlined } from '@ant-design/icons';
@@ -79,15 +79,6 @@ const IssueDetail: React.FC = () => {
     authApi.getUsers().then(setUsers).catch(() => {});
   }, []);
 
-  // 进展全文以服务端为准：加载完成、以及每次提交后都重新灌入编辑框。
-  // 但用户正在框里编辑时不能覆盖，否则会打断正在输入的内容。
-  const progressDirtyRef = useRef(false);
-  useEffect(() => {
-    if (progressDirtyRef.current) return;
-    const p = activities.find((a) => a.action === 'progress');
-    setProgressDraft(p?.comment || '');
-  }, [activities]);
-
   const handleActionSuccess = () => {
     setAssigneeValue(undefined);
     setAssignComment('');
@@ -98,7 +89,7 @@ const IssueDetail: React.FC = () => {
     setFeedbackFiles([]);
     setRemarkFiles([]);
     setAuditComment('');
-    progressDirtyRef.current = false;
+    setProgressDraft('');
     fetchData();
   };
 
@@ -264,11 +255,12 @@ const IssueDetail: React.FC = () => {
   const canProgress = isAssignee && !!issue.assignee && issue.status === 'pending';
   const canRemark = isLeader && !!issue.assignee && issue.status !== 'confirmed';
 
-  // 过程进展反馈是一份不断生长的文档，全系统只有一条记录
-  const progressActivity = activities.find((a) => a.action === 'progress') || null;
-  const progressText = progressActivity?.comment || '';
-  // 已指派的问题就该显示这块，哪怕还没人写过 —— 空着本身也是信息
-  const showProgressCard = !!issue.assignee && (canProgress || canRemark || !!progressText);
+  // 过程进展反馈：每条独立记录，按时间升序展示
+  const progressList = activities
+    .filter((a) => a.action === 'progress')
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+  const showProgressCard = !!issue.assignee && (canProgress || canRemark);
 
   const getProcessCardTitle = () => {
     if (canAssign) return t('activity.assignTitle');
@@ -364,8 +356,12 @@ const IssueDetail: React.FC = () => {
 
           <div style={{ padding: '16px 0', borderBottom: '1px solid #f4f4f5' }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#52525b', marginBottom: 8 }}>{t('table.progressUpdates')}</div>
-            {progressText ? (
-              <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9 }}>{progressText}</div>
+            {progressList.length > 0 ? (
+              progressList.map((p) => (
+                <div key={p.id} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, paddingBottom: 8 }}>
+                  {p.comment}
+                </div>
+              ))
             ) : (
               <span style={{ color: '#bfbfbf' }}>{t('activity.progressEmpty')}</span>
             )}
@@ -377,6 +373,84 @@ const IssueDetail: React.FC = () => {
           </div>
         </div>
       </Card>
+
+      {showProgressCard && (
+        <Card title={t('activity.progressTitle')} style={{ marginTop: 16, boxShadow: 'none' }}>
+          {canProgress ? (
+            <div>
+              <TextArea
+                rows={6}
+                value={progressDraft}
+                onChange={(e) => setProgressDraft(e.target.value)}
+                placeholder={t('activity.progressCommentPlaceholder')}
+                maxLength={4000}
+                showCount
+                style={{ backgroundColor: '#fafafa' }}
+              />
+              <div style={{ marginTop: 8 }}>
+                <Upload
+                  beforeUpload={(file) => { setFeedbackFiles((prev) => [...prev, file]); return false; }}
+                  onRemove={(file) => { const idx = parseInt(file.uid, 10); setFeedbackFiles((prev) => prev.filter((_, i) => i !== idx)); }}
+                  fileList={feedbackFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
+                >
+                  <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
+                </Upload>
+              </div>
+              <Button
+                type="primary"
+                style={{ marginTop: 12 }}
+                loading={submitting}
+                disabled={!progressDraft.trim()}
+                onClick={handleProgressSubmit}
+              >
+                {t('activity.submitBtn')}
+              </Button>
+            </div>
+          ) : null}
+
+          {canRemark && (
+            <div style={{ marginTop: canProgress ? 20 : 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
+              {feedbackAction !== 'remark' ? (
+                <Button icon={<MessageOutlined />} onClick={() => setFeedbackAction('remark')}>
+                  {t('activity.remarkBtn')}
+                </Button>
+              ) : (
+                <div>
+                  <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
+                    <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
+                    {t('activity.remarkCommentLabel')}
+                  </div>
+                  <TextArea
+                    rows={3}
+                    value={feedbackComment}
+                    onChange={(e) => setFeedbackComment(e.target.value)}
+                    placeholder={t('activity.remarkCommentPlaceholder')}
+                    maxLength={500}
+                    showCount
+                  />
+                  <div style={{ marginTop: 8 }}>
+                    <Upload
+                      beforeUpload={(file) => { setRemarkFiles((prev) => [...prev, file]); return false; }}
+                      onRemove={(file) => { const idx = parseInt(file.uid, 10); setRemarkFiles((prev) => prev.filter((_, i) => i !== idx)); }}
+                      fileList={remarkFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
+                    >
+                      <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
+                    </Upload>
+                  </div>
+                  <Space style={{ marginTop: 12 }}>
+                    <Button type="primary" loading={submitting} disabled={!feedbackComment.trim()} onClick={handleRemarkSubmit}>
+                      {t('activity.submitBtn')}
+                    </Button>
+                    <Button onClick={() => { setFeedbackAction(null); setFeedbackComment(''); setRemarkFiles([]); }}>
+                      {t('common.cancel')}
+                    </Button>
+                  </Space>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       {hasAction && (
         <Card title={getProcessCardTitle()} style={{ marginTop: 16, boxShadow: 'none' }}>
@@ -430,10 +504,6 @@ const IssueDetail: React.FC = () => {
 
           {canSubmit && (
             <div>
-              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
-                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
-                {t('activity.commentLabel')}
-              </div>
               <TextArea
                 rows={3}
                 value={processComment}
@@ -483,97 +553,8 @@ const IssueDetail: React.FC = () => {
         </Card>
       )}
 
-      {showProgressCard && (
-        <Card title={t('activity.progressTitle')} style={{ marginTop: 16, boxShadow: 'none' }}>
-          {canProgress ? (
-            <div>
-              <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
-                <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
-                {t('activity.progressCommentLabel')}
-              </div>
-              <TextArea
-                rows={6}
-                value={progressDraft}
-                onChange={(e) => {
-                  progressDirtyRef.current = true;
-                  setProgressDraft(e.target.value);
-                }}
-                placeholder={t('activity.progressCommentPlaceholder')}
-                maxLength={4000}
-                showCount
-                style={{ backgroundColor: '#fafafa' }}
-              />
-              <div style={{ marginTop: 8 }}>
-                <Upload
-                  beforeUpload={(file) => { setFeedbackFiles((prev) => [...prev, file]); return false; }}
-                  onRemove={(file) => { const idx = parseInt(file.uid, 10); setFeedbackFiles((prev) => prev.filter((_, i) => i !== idx)); }}
-                  fileList={feedbackFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
-                >
-                  <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
-                </Upload>
-              </div>
-              <Button
-                type="primary"
-                style={{ marginTop: 12 }}
-                loading={submitting}
-                disabled={!progressDraft.trim() || progressDraft.trim() === progressText.trim()}
-                onClick={handleProgressSubmit}
-              >
-                {t('activity.submitBtn')}
-              </Button>
-            </div>
-          ) : (
-            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, color: progressText ? undefined : '#bfbfbf' }}>
-              {progressText || t('activity.progressEmpty')}
-            </div>
-          )}
-
-          {canRemark && (
-            <div style={{ marginTop: canProgress ? 20 : 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
-              {feedbackAction !== 'remark' ? (
-                <Button icon={<MessageOutlined />} onClick={() => setFeedbackAction('remark')}>
-                  {t('activity.remarkBtn')}
-                </Button>
-              ) : (
-                <div>
-                  <div style={{ marginBottom: 4, color: '#666', fontSize: 13 }}>
-                    <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>
-                    {t('activity.remarkCommentLabel')}
-                  </div>
-                  <TextArea
-                    rows={3}
-                    value={feedbackComment}
-                    onChange={(e) => setFeedbackComment(e.target.value)}
-                    placeholder={t('activity.remarkCommentPlaceholder')}
-                    maxLength={500}
-                    showCount
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <Upload
-                      beforeUpload={(file) => { setRemarkFiles((prev) => [...prev, file]); return false; }}
-                      onRemove={(file) => { const idx = parseInt(file.uid, 10); setRemarkFiles((prev) => prev.filter((_, i) => i !== idx)); }}
-                      fileList={remarkFiles.map((f, i) => ({ uid: String(i), name: f.name, status: 'done' as const }))}
-                    >
-                      <Button size="small" icon={<UploadOutlined />}>{t('form.attachments')}</Button>
-                    </Upload>
-                  </div>
-                  <Space style={{ marginTop: 12 }}>
-                    <Button type="primary" loading={submitting} disabled={!feedbackComment.trim()} onClick={handleRemarkSubmit}>
-                      {t('activity.submitBtn')}
-                    </Button>
-                    <Button onClick={() => { setFeedbackAction(null); setFeedbackComment(''); setRemarkFiles([]); }}>
-                      {t('common.cancel')}
-                    </Button>
-                  </Space>
-                </div>
-              )}
-            </div>
-          )}
-        </Card>
-      )}
-
       <Card title={t('activity.timeline')} style={{ marginTop: 16, boxShadow: 'none' }}>
-        <ActivityTimeline activities={activities} status={issue.status as IssueStatus} nameMap={nameMap} />
+        <ActivityTimeline activities={activities} status={issue.status as IssueStatus} nameMap={nameMap} applicant={issue.applicant} assignee={issue.assignee} />
       </Card>
 
       {canDelete && (

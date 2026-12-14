@@ -75,26 +75,7 @@ router.post('/:issueId', upload.array('attachments', 5), async (req: AuthRequest
     }
 
     const files = req.files as Express.Multer.File[];
-    let attachments = files ? files.map((f) => f.filename) : [];
-
-    // 过程进展反馈是一份不断生长的文档，同一问题只保留一条记录。
-    // 新提交覆盖旧的（时间随之刷新），历史附件累积保留，不因覆盖而丢失。
-    let existingProgressId: number | null = null;
-    if (action === 'progress') {
-      const prev = await prisma.activity.findFirst({
-        where: { issueId, action: 'progress' },
-        orderBy: { createdAt: 'desc' },
-      });
-      if (prev) {
-        existingProgressId = prev.id;
-        try {
-          const old = JSON.parse(prev.attachments) as string[];
-          attachments = [...old, ...attachments];
-        } catch {
-          // 附件字段异常时按新附件处理，不阻断提交
-        }
-      }
-    }
+    const attachments = files ? files.map((f) => f.filename) : [];
 
     const statusMap: Record<string, string> = {
       processed: 'reviewing',
@@ -112,10 +93,6 @@ router.post('/:issueId', upload.array('attachments', 5), async (req: AuthRequest
 
     if (Object.keys(updateData).length > 0) {
       await prisma.issue.update({ where: { id: issueId }, data: updateData });
-    }
-
-    if (existingProgressId !== null) {
-      await prisma.activity.delete({ where: { id: existingProgressId } });
     }
 
     const activity = await prisma.activity.create({

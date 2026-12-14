@@ -63,7 +63,7 @@ api.interceptors.response.use(
       setAuthToken(null);
       storage.remove('user');
       try {
-        if (window.top !== window.self) {
+        if (window.top && window.top !== window.self) {
           window.top.location.href = '/pf/login';
         } else {
           window.location.href = '/pf/login';

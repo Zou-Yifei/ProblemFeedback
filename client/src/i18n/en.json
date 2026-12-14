@@ -137,7 +137,7 @@
     "progressTitle": "Progress Updates",
     "remarkTitle": "Add Remark",
     "progressCommentLabel": "Progress Notes",
-    "progressCommentPlaceholder": "Add a new line at the end each time, e.g.\n2026-08-17 Purchase request submitted, quote expected in two weeks",
+    "progressCommentPlaceholder": "Enter the progress note, e.g. 2026-08-17 Purchase request submitted, quote expected in two weeks",
     "progressCommentRequired": "Please enter the progress note before submitting",
     "progressEmpty": "No progress reported yet",
     "remarkCommentLabel": "Remark",
@@ -166,7 +166,11 @@
       "processing": "In Progress",
       "reviewing": "Reviewing",
       "confirmed": "Completed"
-    }
+    },
+    "applicantLabel": "Applicant",
+    "assigneeLabel": "Assignee",
+    "processorLabel": "Processor",
+    "confirmerLabel": "Confirmer"
   },
   "common": {
     "confirm": "Confirm",

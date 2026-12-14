@@ -137,7 +137,7 @@
     "progressTitle": "过程进展反馈",
     "remarkTitle": "补充意见",
     "progressCommentLabel": "进展说明",
-    "progressCommentPlaceholder": "每次在最后另起一行填写，例如：\n2026-08-17 已提交采购申请，供应商预计两周内报价",
+    "progressCommentPlaceholder": "填写本次进展说明，例如：2026-08-17 已提交采购申请，供应商预计两周内报价",
     "progressCommentRequired": "请填写进展说明后再提交",
     "progressEmpty": "暂无进展反馈",
     "remarkCommentLabel": "意见内容",
@@ -166,7 +166,11 @@
       "processing": "处理中",
       "reviewing": "待审核",
       "confirmed": "已完成"
-    }
+    },
+    "applicantLabel": "提交人",
+    "assigneeLabel": "被指派人",
+    "processorLabel": "处理人",
+    "confirmerLabel": "确认人"
   },
   "common": {
     "confirm": "确认",
